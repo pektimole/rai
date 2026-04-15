@@ -11,5 +11,5 @@
     "skipLibCheck": true
   },
   "include": ["*.ts"],
-  "exclude": ["dist", "node_modules", "_vendored"]
+  "exclude": ["dist", "node_modules", "_vendored", "**/*.test.ts"]
 }
