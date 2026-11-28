@@ -189,5 +189,6 @@ document.getElementById('ctaForm').addEventListener('submit', function(e) {
   .catch(() => { document.getElementById('ctaErr').style.display='block'; });
 });
 </script>
+<script>try{navigator.sendBeacon("/api/hit",JSON.stringify({p:location.pathname}))}catch(e){}</script>
 </body>
 </html>

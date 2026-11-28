@@ -238,5 +238,6 @@ document.addEventListener('mousemove', e => { cursor.style.left = e.clientX+'px'
 document.querySelectorAll('a, button, input').forEach(el => { el.addEventListener('mouseenter',()=>cursor.classList.add('large')); el.addEventListener('mouseleave',()=>cursor.classList.remove('large')); });
 window.addEventListener('scroll', () => { document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40); });
 </script>
+<script>try{navigator.sendBeacon("/api/hit",JSON.stringify({p:location.pathname}))}catch(e){}</script>
 </body>
 </html>
