@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="RA(I)">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://withrai.xyz/og.png">
-<meta name="description" content="Personal Ambient AI Security. RA(I) runs before you respond. Know what's real.">
+<meta name="description" content="Your AI reads what you never see, then it acts. RA(I): free agent check, your own record, and a safe way to run your own AI.">
 <title>RA(I), Personal Ambient AI Security</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -636,7 +636,12 @@ footer{
  nav{padding:20px 24px;}
  section{padding:80px 24px;}
  .surfaces-strip{flex-wrap:wrap;}
- .surface-card{min-width:160px;flex:none;}
+ .surface-card{min-width:0;flex:1 1 100%;border-right:none;border-bottom:1px solid var(--border);}
+ .nav-links{display:none;}
+ #hero,#access{overflow-x:hidden;}
+ .access-form{flex-direction:column;gap:8px;}
+ .const-grid{grid-template-columns:minmax(0,1fr)!important;}
+ #constitution{padding:64px 24px!important;}
 }
 </style>
 </head>
@@ -653,7 +658,7 @@ footer{
  <li><a href="/own">Own your AI</a></li>
  <li><a href="#access">Get access</a></li>
  </ul>
- <a href="#access" class="nav-cta">Start for free</a>
+ <a href="/check" class="nav-cta">Check your agent</a>
 </nav>
 
 <!-- HERO -->
@@ -663,21 +668,20 @@ footer{
  <div class="hero-left">
  <div class="eyebrow">Personal Ambient AI Security</div>
  <div class="hero-headline">
- <div class="display">Is this<br><em>real?</em></div>
+ <div class="display" style="font-size:clamp(44px,4.6vw,76px);">Your AI reads<br>what you <em>never see.</em></div>
  </div>
 
  <p class="body-text" style="margin-bottom:32px;">
- In a world where anything can be generated, it's the question you're asking more than you used to.
- The message that felt slightly off. The advice from someone you'd never heard of. The voice that was warm and certain and wrong.
+ Agents now browse, shop and pay for you. A page, an email or a file can carry text written for your agent, not for you. Your agent reads it, and may follow it.
  <br><br>
- You're not paranoid. You're paying attention.
+ And since November, several big US banks count what an agent does in your account as done by you. Who signs off?
  </p>
 
  <div class="intro-line"><strong>RA(I)</strong> · <em>your personal ambient AI security.</em></div>
 
  <div class="cta-group">
- <a href="#access" class="btn-primary">Start for free</a>
- <a href="#product" class="btn-ghost">See how it works</a>
+ <a href="/check" class="btn-primary">Check what your agent can reach</a>
+ <a href="/ledger" class="btn-ghost">Keep your own record</a>
  </div>
  </div>
 
@@ -687,7 +691,6 @@ footer{
  <div class="surfaces-pills">
  <span class="pill"><span class="pill-live"></span>Chrome extension</span>
  <span class="pill"><span class="pill-live"></span>Telegram bot</span>
- <span class="pill"><span class="pill-live"></span>WhatsApp</span>
  <span class="pill"><span class="pill-live"></span>PWA</span>
  <span class="pill"><span class="pill-live"></span>ActionGate</span>
  </div>
@@ -695,20 +698,20 @@ footer{
 
  <div class="hero-stat-row">
  <div class="hero-stat">
- <div class="hero-stat-num">5</div>
- <div class="hero-stat-label">Live surfaces</div>
- </div>
- <div class="hero-stat">
- <div class="hero-stat-num">L-2 to L5</div>
- <div class="hero-stat-label">Threat layers in scope</div>
- </div>
- <div class="hero-stat">
- <div class="hero-stat-num">€0.99</div>
- <div class="hero-stat-label">Per month</div>
+ <div class="hero-stat-num">9</div>
+ <div class="hero-stat-label">Checks, 5 min, free</div>
  </div>
  <div class="hero-stat">
  <div class="hero-stat-num">0</div>
- <div class="hero-stat-label">Setup, hosted surfaces</div>
+ <div class="hero-stat-label">Answers sent to us</div>
+ </div>
+ <div class="hero-stat">
+ <div class="hero-stat-num">€0</div>
+ <div class="hero-stat-label">Core reality-check, always</div>
+ </div>
+ <div class="hero-stat">
+ <div class="hero-stat-num">€0.99</div>
+ <div class="hero-stat-label">Pro, early access</div>
  </div>
  </div>
 
@@ -716,6 +719,48 @@ footer{
  <em>You have an immune system. Not for this.</em><br>
  AI doesn't feel consequences. You do.
  </div>
+ </div>
+</section>
+
+<!-- NOW: three things to do today -->
+<section id="now" style="padding:96px 48px;">
+ <style>.now-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);}.now-card{background:var(--bg);padding:36px 32px;display:block;text-decoration:none;color:inherit;}.now-card:hover .now-go{color:var(--text);}@media(max-width:900px){#now{padding:64px 24px!important;}.now-grid{grid-template-columns:minmax(0,1fr);}}</style>
+ <div style="max-width:1200px;margin:0 auto;">
+  <div class="eyebrow">Now, not next</div>
+  <div class="h2" style="max-width:720px;margin-bottom:48px;">Three things you can do<br><em>today.</em></div>
+  <div class="now-grid">
+   <a class="now-card" href="/check">
+    <div style="font-family:'Fraunces',serif;font-size:19px;color:var(--accent);margin-bottom:12px;">Check</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px;">9 checks, about 5 minutes. What your agents can reach, what they read, how you switch them off. Runs in your browser.</div>
+    <div class="now-go" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);">Free &rarr;</div>
+   </a>
+   <a class="now-card" href="/ledger">
+    <div style="font-family:'Fraunces',serif;font-size:19px;color:var(--accent);margin-bottom:12px;">Record</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px;">Your own "what did I allow" log, kept on your side. Plus a limit your agent can't change. In development.</div>
+    <div class="now-go" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);">Join the waitlist &rarr;</div>
+   </a>
+   <a class="now-card" href="/own">
+    <div style="font-family:'Fraunces',serif;font-size:19px;color:var(--accent);margin-bottom:12px;">Run your own AI, safely</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px;">Free guide for your own setup. The intake check shows common hidden instructions in what your AI reads.</div>
+    <div class="now-go" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);">Free guide &rarr;</div>
+   </a>
+  </div>
+ </div>
+</section>
+
+<!-- TRUTH LENS (former hero, kept) -->
+<hr class="section-div">
+<section id="real" style="padding:96px 48px;">
+ <style>@media(max-width:900px){#real{padding:64px 24px!important;}}</style>
+ <div style="max-width:1200px;margin:0 auto;">
+  <div class="eyebrow">Truth Lens</div>
+  <div class="h2" style="margin-bottom:32px;">Is this <em>real?</em></div>
+  <p class="body-text">
+  In a world where anything can be generated, it's the question you're asking more than you used to.
+  The message that felt slightly off. The advice from someone you'd never heard of. The voice that was warm and certain and wrong.
+  <br><br>
+  You're not paranoid. You're paying attention.
+  </p>
  </div>
 </section>
 
@@ -737,8 +782,8 @@ footer{
  <div class="surface-card">
  <div class="surface-icon">◈</div>
  <div class="surface-name">WhatsApp</div>
- <div class="surface-status">· Live</div>
- <div class="surface-desc">Ambient scanning on mobile. The layer travels with you.</div>
+ <div class="surface-status">· Pilot</div>
+ <div class="surface-desc">Ambient scanning on mobile. Single-user pilot, not open yet.</div>
  </div>
  <div class="surface-card">
  <div class="surface-icon">◻</div>
@@ -808,42 +853,6 @@ footer{
  </div>
 </section>
 
-<!-- ROUTER THESIS -->
-<hr class="section-div">
-<section id="router" style="padding:120px 48px;">
- <div style="max-width:1200px;margin:0 auto;">
-  <div class="eyebrow">The routing decision</div>
-  <div class="h2" style="max-width:680px;margin-bottom:56px;">They told you AI is going local.<br><em>It's going routed.</em></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start;">
-   <div>
-    <p style="font-family:'Fraunces',serif;font-size:17px;line-height:1.65;color:var(--text);margin-bottom:32px;">
-     A model you don't control decides, hundreds of times a day, what stays on your device and what leaves. You never see the decision. You never consented to the classifier. And the company that wrote the rule for "sensitive" is the company whose bill drops when your data stays local.
-    </p>
-    <p style="font-family:'Fraunces',serif;font-style:italic;font-size:17px;color:var(--accent);line-height:1.5;">
-     RA(I) sits on your side of that router. Not the vendor's.
-    </p>
-    <div style="margin-top:48px;font-family:'Fraunces',serif;font-style:italic;font-size:16px;color:var(--muted);">
-     Built to scale at near-zero cost per user.
-    </div>
-   </div>
-   <div>
-    <div style="border:1px solid var(--border);padding:36px;">
-     <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:24px;">Private ≠ Safe ≠ Trustworthy</div>
-     <div style="display:flex;flex-direction:column;gap:20px;margin-bottom:24px;">
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--accent);">Private</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">where your data sits</div></div>
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--text);">Safe</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">whether it can be tampered</div></div>
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--text);">Trustworthy</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">whether you can know what was done</div></div>
-     </div>
-     <div style="font-size:11px;color:var(--muted);padding-top:20px;border-top:1px solid var(--border);">The industry sells you one word.</div>
-    </div>
-    <div style="font-size:11px;color:var(--muted);padding:20px 24px;border:1px solid var(--border);border-top:none;line-height:1.7;">
-     NVIDIA · Apple · Microsoft · Perplexity. One week at Computex 2026. All four moved the inference boundary onto your device. None built the layer that tells you when your data crosses it.
-    </div>
-   </div>
-  </div>
- </div>
-</section>
-
 <!-- ACT 4: AGENTIC AUTHORIZATION (roadmap) -->
 <hr class="section-div">
 <section id="agents" style="padding:120px 48px;">
@@ -856,10 +865,10 @@ footer{
    <div class="lq"><span class="lq-n">03</span><span class="lq-q">Can I trust the source?</span></div>
    <p class="body-text" style="margin:14px 0 28px;">RA(I) answers these today.</p>
    <div class="lq"><span class="lq-n" style="color:var(--accent);">04</span><span class="lq-q" style="color:var(--accent);">What will my agent <em>do with it?</em></span></div>
-   <p class="body-text" style="margin-top:6px;">That's the next question.</p>
+   <p class="body-text" style="margin-top:6px;">That's the question now.</p>
   </div>
-  <div class="eyebrow">Next · Agentic commerce</div>
-  <div class="h2" style="max-width:720px;margin-bottom:32px;">Your AI will start spending.<br><em>Who signs off?</em></div>
+  <div class="eyebrow">Now · Agents that spend</div>
+  <div class="h2" style="max-width:720px;margin-bottom:32px;">Your AI is starting to spend.<br><em>Who signs off?</em></div>
   <p style="font-family:'Fraunces',serif;font-size:17px;line-height:1.65;color:var(--text);max-width:680px;margin-bottom:56px;">
    AI agents are starting to book, buy and pay on your behalf. Each platform is building its own approval step, inside its own walls. RA(I) is building one that goes with you: you see what an agent wants to do, for how long and with how much money, across every AI you use.
   </p>
@@ -877,7 +886,7 @@ footer{
     <div style="font-size:13px;color:var(--muted);line-height:1.6;">What was approved, when, and for which agent.</div>
    </div>
   </div>
-  <div style="margin-top:32px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);">In development. Not available yet. <a href="#access" style="color:var(--accent);text-decoration:none;">Join early access to shape it &rarr;</a><br>Running your own AI already? <a href="/own" style="color:var(--accent);text-decoration:none;">Own your AI, safely &rarr;</a> Free guide, intake check included.</div>
+  <div style="margin-top:32px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);">Lease and record are in development. <a href="/ledger" style="color:var(--accent);text-decoration:none;">Join the waitlist &rarr;</a> Today: <a href="/check" style="color:var(--accent);text-decoration:none;">check what your agent can reach &rarr;</a><br>Running your own AI already? <a href="/own" style="color:var(--accent);text-decoration:none;">Own your AI, safely &rarr;</a> Free guide, intake check included.</div>
  </div>
 </section>
 
@@ -947,7 +956,7 @@ footer{
  <div style="max-width:1200px;margin:0 auto;">
   <div class="eyebrow">The Constitution</div>
   <div class="h2" style="margin-bottom:56px;">What RA(I) will never do.</div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);">
+  <div class="const-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);">
    <div style="background:var(--bg);padding:36px 32px;">
     <div style="font-family:'Fraunces',serif;font-size:17px;color:var(--accent);margin-bottom:12px;">Signal, not verdict</div>
     <div style="font-size:13px;color:var(--text);margin-bottom:8px;">We never tell you what's true.</div>

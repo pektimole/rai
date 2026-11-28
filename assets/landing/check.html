@@ -6,9 +6,9 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:image" content="https://withrai.xyz/og.png">
 <meta property="og:title" content="Your bank says your AI agent is you. Check what it can reach.">
-<meta property="og:description" content="8 checks, about 5 minutes, runs in your browser. Free, from RA(I).">
+<meta property="og:description" content="9 checks, about 5 minutes, runs in your browser. Free, from RA(I).">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="US banks now treat what your AI agent does as done by you. 8 checks to see what your agents can reach. Runs in your browser.">
+<meta name="description" content="US banks now treat what your AI agent does as done by you. 9 checks to see what your agents can reach. Runs in your browser.">
 <title>RA(I) check: what can your AI agent reach?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,13 +68,14 @@ footer a{color:var(--muted);text-decoration:none;margin-left:16px;}
  <div class="eyebrow">Free check · runs in your browser</div>
  <h1>Your bank says your AI agent is you. <em>Check what it can reach.</em></h1>
  <p class="lede">Since November, several big US banks treat what a third-party AI agent does in your account as done by you. Citi says that holds even if the agent leaks your login or ignores your instructions. Wells Fargo's new terms, live since 24 November, also ask you to keep proof of when you switched an agent off.</p>
- <p class="lede"><b>8 checks, about 5 minutes.</b> Your answers stay in this browser. Nothing is sent unless you choose to count your score at the end.</p>
+ <p class="lede">And your agent reads more than you do. Web pages, emails and files can carry text you never see, written for the agent, not for you. Tools that plant such notes are now public. Check 9 covers that.</p>
+ <p class="lede"><b>9 checks, about 5 minutes.</b> Your answers stay in this browser. Nothing is sent unless you choose to count your score at the end.</p>
  <p class="src">Sources: <a href="https://techcrunch.com/2026/11/18/more-banks-says-customers-using-ai-agents-are-on-their-own-even-if-they-get-hacked/" rel="noopener">TechCrunch, 18 Nov 2026</a> · <a href="https://www.americanbanker.com/news/wells-fargo-wants-customers-to-prove-theyve-revoked-ai-agents" rel="noopener">American Banker on Wells Fargo</a>. Not legal advice: read your own bank's terms.</p>
 
  <div id="list"></div>
 
  <div class="result" id="result">
-  <div class="score">Score <span id="sc">0</span> / <span id="tot">8</span></div>
+  <div class="score">Score <span id="sc">0</span> / <span id="tot">9</span></div>
   <div style="font-size:12px;color:var(--muted);" id="state">Answer the checks above.</div>
   <ul class="todo" id="todo"></ul>
   <div class="row">
@@ -109,7 +110,8 @@ const C=[
  {q:"You can switch off each agent in one step and you know where.",why:"In a hurry you won't find a setting buried in three menus.",how:"Write down, per agent: where to revoke it (app setting, bank setting, password change)."},
  {q:"When you switch an agent off, you keep proof: date, which agent, a screenshot or email.",why:"Wells Fargo now asks customers to show when they revoked an agent. Without proof, it's on you.",how:"Make a note or screenshot every time you connect or disconnect an agent. Keep them in one place."},
  {q:"Your coding or desktop agent never starts in Downloads or a folder with files you didn't write.",why:"Planted instruction files there (AGENTS.md, CLAUDE.md, .cursorrules) can steer the agent.",how:"Before you start an agent in a folder, list those files and read them."},
- {q:"If you run your own AI at home: it can't be reached from the internet without a login.",why:"Self-hosted AI tools are often left open by accident.",how:"On your phone, switch off Wi-Fi and try to open your AI's address. If it opens without a login, close it."}
+ {q:"If you run your own AI at home: it can't be reached from the internet without a login.",why:"Self-hosted AI tools are often left open by accident.",how:"On your phone, switch off Wi-Fi and try to open your AI's address. If it opens without a login, close it."},
+ {q:"An agent that reads web pages, emails or files for you asks before it acts on what it read there.",why:"Pages, mails and files can carry text you never see (hidden comments, white text, notes in code). Your agent reads it and may follow it. Tools that plant such notes are public now.",how:"Turn on confirmations for browsing and email agents. Don't let an agent that reads your inbox also pay or send without asking. Running your own AI: the free <a href=\"/guide\">intake check</a> shows common hidden instructions in what it reads."}
 ];
 const KEY="rai-check-v1";let A={};try{A=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){A={};}
 const list=document.getElementById('list');
@@ -122,7 +124,7 @@ function render(){document.querySelectorAll('.btns button').forEach(b=>{b.classL
  document.getElementById('todo').innerHTML=open.map(i=>'<li><span>'+C[i].q+'</span></li>').join('');
  document.getElementById('fScore').value=yes.length+'/'+rel.length;document.getElementById('fOpen').value=open.map(i=>i+1).join(',');}
 list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A[b.dataset.i]=b.dataset.v;save();render();document.getElementById('cNone').style.display='none';});
-function txt(){const lines=['RA(I) agent check, '+new Date().toISOString().slice(0,10),'Score '+document.getElementById('sc').textContent+'/'+document.getElementById('tot').textContent,''];C.forEach((c,i)=>{const v=A[i]==='yes'?'[x]':A[i]==='na'?'[-]':'[ ]';lines.push(v+' '+c.q);lines.push('    How: '+c.how);});lines.push('','withrai.xyz/check');return lines.join('\n');}
+function txt(){const lines=['RA(I) agent check, '+new Date().toISOString().slice(0,10),'Score '+document.getElementById('sc').textContent+'/'+document.getElementById('tot').textContent,''];C.forEach((c,i)=>{const v=A[i]==='yes'?'[x]':A[i]==='na'?'[-]':'[ ]';lines.push(v+' '+c.q);lines.push('    How: '+c.how.replace(/<[^>]+>/g,''));});lines.push('','withrai.xyz/check');return lines.join('\n');}
 document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(txt()).then(()=>{const o=document.getElementById('copied');o.style.display='block';setTimeout(()=>o.style.display='none',2000);});};
 document.getElementById('dl').onclick=()=>{const b=new Blob([txt()],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ai-agent-check.txt';a.click();};
 document.getElementById('countForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(A).length){document.getElementById('cNone').style.display='block';return;}
