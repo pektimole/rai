@@ -131,6 +131,5 @@ document.getElementById('countForm').addEventListener('submit',function(e){e.pre
  fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(this)).toString()}).then(r=>{if(!r.ok)throw new Error(r.status);this.querySelector('button').style.display='none';document.getElementById('cOk').style.display='block';}).catch(()=>{document.getElementById('cErr').style.display='block';});});
 render();
 </script>
-<script>try{navigator.sendBeacon("/api/hit",JSON.stringify({p:location.pathname}))}catch(e){}</script>
 </body>
 </html>

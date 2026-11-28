@@ -101,7 +101,3 @@
   from = "/ledger"
   to = "/ledger.html"
   status = 200
-
-[functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
