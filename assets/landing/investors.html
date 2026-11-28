@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:image" content="https://withrai.xyz/og.png">
@@ -16,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#080808;--text:#f0ede8;--muted:#666;--border:#1c1c1c;--accent:#e8ff00;--teal:#00e5c8;}
+:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#e8ff00;--teal:#00e5c8;}
 html{background:var(--bg);}
 body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;line-height:1.6;cursor:none;overflow-x:hidden;}
 body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;}
@@ -175,7 +176,7 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
 <div class="exit-section" id="landscape">
  <div class="eyebrow">Exit landscape</div>
  <div class="exit-h">The interaction<br>layer <em>gap.</em></div>
- <table class="exit-table">
+ <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table class="exit-table">
  <thead>
  <tr>
  <th>Company</th>
@@ -222,14 +223,14 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
  <td>Anthropic / Microsoft / Google</td>
  </tr>
  </tbody>
- </table>
+ </table></div>
 </div>
 
 <div class="seed-section">
  <div class="seed-inner">
  <div class="eyebrow">Seed round · 2026</div>
  <div class="seed-ask">€1.5M</div>
- <div class="seed-label">Security Lab SE · Seed</div>
+ <div class="seed-label">RA(I) · Seed</div>
  <p class="seed-body">
  7 surfaces live. 3 threat layers covered. Consumer + enterprise product. Trust &amp; Truth Council engine (multi-agent consensus). ActionGate (write gate). M-layer (distributed sensing substrate, Phase 1).
  </p>
@@ -276,7 +277,7 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
 <footer>
  <div class="footer-logo"><span>(R)</span>AI</div>
  <div class="footer-right">
- <span>Security Lab SE</span>
+ <span>RA(I)</span>
  <a href="/">withrai.xyz</a>
  <a href="mailto:go@withrai.xyz">go@withrai.xyz</a>
  <a href="#">Privacy</a>
