@@ -101,3 +101,8 @@
   from = "/ledger"
   to = "/ledger.html"
   status = 200
+
+[[redirects]]
+  from = "/legal"
+  to = "/legal.html"
+  status = 200
