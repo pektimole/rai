@@ -1,22 +1,46 @@
 [[redirects]]
   from = "/real"
-  to = "/real.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/real.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/feel"
-  to = "/feel.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/feel.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/pro"
-  to = "/pro.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/pro.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/build"
-  to = "/build.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/build.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/investors"
@@ -25,13 +49,25 @@
 
 [[redirects]]
   from = "/enterprise"
-  to = "/enterprise.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/enterprise.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/health"
-  to = "/health.html"
-  status = 200
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/health.html"
+  to = "/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/open"

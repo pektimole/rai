@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#00e5c8;--warn:#f2b36b;}
+:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#e8ff00;--warn:#f2b36b;}
 html,body{background:var(--bg);}
 body{color:var(--text);font-family:'DM Mono',monospace;font-size:14px;line-height:1.6;overflow-x:hidden;}
 a{color:var(--accent);}
@@ -132,7 +132,7 @@ footer a{color:var(--muted);text-decoration:none;margin-left:16px;}
  </div>
 </section>
 
-<footer><span><span style="color:var(--accent);">(R)</span>AI · Security Lab SE</span><span><a href="/check">Free check</a><a href="/">withrai.xyz</a><a href="mailto:go@withrai.xyz">go@withrai.xyz</a></span></footer>
+<footer><span><span style="color:var(--accent);">(R)</span>AI</span><span><a href="/check">Free check</a><a href="/">withrai.xyz</a><a href="mailto:go@withrai.xyz">go@withrai.xyz</a></span></footer>
 <script>
 document.getElementById('lForm').addEventListener('submit',function(e){e.preventDefault();const f=this;
  fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()})
