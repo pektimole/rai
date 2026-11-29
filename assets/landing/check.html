@@ -6,10 +6,10 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:image" content="https://withrai.xyz/og.png">
 <meta property="og:title" content="Your bank says your AI agent is you. Check what it can reach.">
-<meta property="og:description" content="9 checks, about 5 minutes, runs in your browser. Free, from RA(I).">
+<meta property="og:description" content="9 checks, about 5 minutes, runs in your browser. Free, from RAI.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="US banks now treat what your AI agent does as done by you. 9 checks to see what your agents can reach. Runs in your browser.">
-<title>RA(I) check: what can your AI agent reach?</title>
+<title>RAI check: what can your AI agent reach?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
@@ -63,7 +63,7 @@ footer a{color:var(--muted);text-decoration:none;margin-left:16px;}
 </style>
 </head>
 <body>
-<nav><a href="/" class="nav-logo"><span>(R)</span>AI</a><a href="/ledger" style="font-size:12px;">Keep your own record</a></nav>
+<nav><a href="/" class="nav-logo"><span>R</span>(AI)</a><a href="/ledger" style="font-size:12px;">Keep your own record</a></nav>
 <main class="wrap">
  <div class="eyebrow">Free check · runs in your browser</div>
  <h1>Your bank says your AI agent is you. <em>Check what it can reach.</em></h1>
@@ -100,7 +100,7 @@ footer a{color:var(--muted);text-decoration:none;margin-left:16px;}
 
  <div class="next">Next: <a href="/ledger">Keep your own record of what your AI did</a><a href="/guide">Run your own AI, the guide</a></div>
 </main>
-<footer><span><span style="color:var(--accent);">(R)</span>AI</span><span><a href="/">withrai.xyz</a><a href="mailto:go@withrai.xyz">go@withrai.xyz</a></span></footer>
+<footer><span><span style="color:var(--accent);">R</span>(AI)</span><span><a href="/">withrai.xyz</a><a href="mailto:go@withrai.xyz">go@withrai.xyz</a></span></footer>
 <script>
 const C=[
  {q:"You know every AI agent that can get into a bank, card or shop account in your name.",why:"You can't switch off what you forgot you connected.",how:"Look at: browser extensions, ChatGPT, Claude, Gemini or Perplexity connectors, budgeting apps, shopping assistants."},
@@ -124,7 +124,7 @@ function render(){document.querySelectorAll('.btns button').forEach(b=>{b.classL
  document.getElementById('todo').innerHTML=open.map(i=>'<li><span>'+C[i].q+'</span></li>').join('');
  document.getElementById('fScore').value=yes.length+'/'+rel.length;document.getElementById('fOpen').value=open.map(i=>i+1).join(',');}
 list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A[b.dataset.i]=b.dataset.v;save();render();document.getElementById('cNone').style.display='none';});
-function txt(){const lines=['RA(I) agent check, '+new Date().toISOString().slice(0,10),'Score '+document.getElementById('sc').textContent+'/'+document.getElementById('tot').textContent,''];C.forEach((c,i)=>{const v=A[i]==='yes'?'[x]':A[i]==='na'?'[-]':'[ ]';lines.push(v+' '+c.q);lines.push('    How: '+c.how.replace(/<[^>]+>/g,''));});lines.push('','withrai.xyz/check');return lines.join('\n');}
+function txt(){const lines=['RAI agent check, '+new Date().toISOString().slice(0,10),'Score '+document.getElementById('sc').textContent+'/'+document.getElementById('tot').textContent,''];C.forEach((c,i)=>{const v=A[i]==='yes'?'[x]':A[i]==='na'?'[-]':'[ ]';lines.push(v+' '+c.q);lines.push('    How: '+c.how.replace(/<[^>]+>/g,''));});lines.push('','withrai.xyz/check');return lines.join('\n');}
 document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(txt()).then(()=>{const o=document.getElementById('copied');o.style.display='block';setTimeout(()=>o.style.display='none',2000);});};
 document.getElementById('dl').onclick=()=>{const b=new Blob([txt()],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ai-agent-check.txt';a.click();};
 document.getElementById('countForm').addEventListener('submit',function(e){e.preventDefault();if(!Object.keys(A).length){document.getElementById('cNone').style.display='block';return;}

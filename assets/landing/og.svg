@@ -9,7 +9,7 @@
   <text x="64" y="260" font-family="Georgia,'Times New Roman',serif" font-size="100" font-weight="300" fill="#f0ede8">Know what's</text>
   <text x="64" y="370" font-family="Georgia,'Times New Roman',serif" font-size="100" font-style="italic" fill="#e8ff00">real.</text>
   <!-- Tagline -->
-  <text x="64" y="450" font-family="'Courier New',monospace" font-size="16" fill="#666" letter-spacing="1">RA(I) runs before you respond. Personal Ambient AI Security.</text>
+  <text x="64" y="450" font-family="'Courier New',monospace" font-size="16" fill="#666" letter-spacing="1">RAI runs before you respond. Personal Ambient AI Security.</text>
   <!-- Divider -->
   <line x1="64" y1="510" x2="400" y2="510" stroke="#1c1c1c" stroke-width="1"/>
   <!-- Bottom: URL + logo -->
