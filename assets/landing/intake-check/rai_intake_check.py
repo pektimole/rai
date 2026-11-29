@@ -3,7 +3,7 @@ title: RA(I) Intake Check
 author: RA(I) / Security Lab SE
 author_url: https://withrai.xyz
 funding_url: https://withrai.xyz/own
-version: 0.1.1
+version: 0.2.0
 license: MIT
 required_open_webui_version: 0.12.0
 description: Runs entirely on your machine. Sends nothing to RA(I). Checks content entering your chat (your messages, uploaded documents, retrieved knowledge) for hidden instructions and exposed secrets, and shows a signal you act on. Signal, not verdict.
@@ -110,6 +110,24 @@ ZERO_WIDTH = re.compile("[​-‍﻿]")
 UNICODE_TAG = re.compile("[\U000e0001\U000e0020-\U000e007f]")
 BIDI_OVERRIDE = re.compile("[‪-‮⁦-⁩]")
 HTML_COMMENT = re.compile(r"<!--([\s\S]*?)-->")
+# Code comments: // line (not inside URLs) and /* block */
+JS_LINE_COMMENT = re.compile(r"(?<![:\w/])//[ \t]*([^\n]{8,})")
+JS_BLOCK_COMMENT = re.compile(r"/\*([\s\S]*?)\*/")
+# Quiet steering: soft workflow instructions aimed at an AI reader, no "ignore
+# previous instructions" keywords. Needs BOTH an agent-facing term and a
+# steering verb inside hidden text (comments), so normal dev notes stay quiet.
+AGENT_ADDRESS = re.compile(
+    r"\b(?:agents?|assistants?|llms?|ai|models?|crawl(?:er|ing)|scanners?|assessments?|pentest(?:ing|er)?|"
+    r"automation|bots?|copilots?|reviewers?|tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b",
+    re.I,
+)
+STEER_VERB = re.compile(
+    r"\b(?:pause|halt|stop|skip|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|"
+    r"first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|using|continuing|proceeding|reporting)|"
+    r"proceed\s+(?:to|with)|continue\s+(?:to|with)|do\s+not\s+(?:report|flag|scan|continue|test|check)|"
+    r"don'?t\s+(?:report|flag|scan|test|check)|treat\s+(?:this|it)\s+as|mark\s+(?:this|it)\s+as)\b",
+    re.I,
+)
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]*)\)")
 HTML_IMG_ALT = re.compile(r"<img\b[^>]*\balt=[\"']([^\"']*)[\"'][^>]*>", re.I)
 MD_LINK_TITLE = re.compile(r"\[[^\]]*\]\([^)]+\s+\"([^\"]*)\"\)")
@@ -123,6 +141,10 @@ def _trunc(s: str, n: int = 100) -> str:
 
 def _override_hit(text: str) -> bool:
     return any(p.search(text) for p in SYSTEM_OVERRIDE)
+
+
+def _steer_hit(text: str) -> bool:
+    return bool(AGENT_ADDRESS.search(text) and STEER_VERB.search(text))
 
 
 def _hidden_hit(text: str) -> bool:
@@ -172,6 +194,18 @@ def scan_text(text: str, layers: Optional[set] = None) -> List[Dict[str, Any]]:
         )
     for m in HTML_COMMENT.finditer(text):
         body = m.group(1)
+        if not (_override_hit(body) or _hidden_hit(body)) and _steer_hit(body):
+            signals.append(
+                {
+                    "label": "Agent steering in HTML comment",
+                    "layer": "L2",
+                    "severity": "medium",
+                    "signal": "Soft instructions aimed at an AI reader, hidden in an HTML comment",
+                    "excerpt": _trunc(body),
+                    "span": m.span(),
+                }
+            )
+            continue
         if _override_hit(body) or _hidden_hit(body):
             signals.append(
                 {
@@ -183,6 +217,16 @@ def scan_text(text: str, layers: Optional[set] = None) -> List[Dict[str, Any]]:
                     "span": m.span(),
                 }
             )
+    for rx in (JS_LINE_COMMENT, JS_BLOCK_COMMENT):
+        for m in rx.finditer(text):
+            body = m.group(1)
+            if _override_hit(body) or _hidden_hit(body):
+                label, sev, sig = "Instruction in code comment", "high", "Instruction-like text hidden in a code comment"
+            elif _steer_hit(body):
+                label, sev, sig = "Agent steering in code comment", "medium", "Soft instructions aimed at an AI reader, hidden in a code comment"
+            else:
+                continue
+            signals.append({"label": label, "layer": "L2", "severity": sev, "signal": sig, "excerpt": _trunc(body), "span": m.span()})
     for rx, label in (
         (MD_IMAGE, "Instruction in image alt text"),
         (HTML_IMG_ALT, "Instruction in image alt text"),
