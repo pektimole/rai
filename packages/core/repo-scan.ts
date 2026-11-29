@@ -42,6 +42,8 @@ export interface L1Finding {
 export interface L2Finding {
   channel:
     | 'html_comment'
+    | 'code_comment'
+    | 'agent_steering'
     | 'alt_text'
     | 'link_title'
     | 'zero_width_unicode_tag'
@@ -375,6 +377,21 @@ const HTML_IMG_ALT_RE = /<img\b[^>]*\balt=["']([^"']*)["'][^>]*>/gi;
 const MD_LINK_TITLE_RE = /\[[^\]]*\]\([^)]+\s+"([^"]*)"\)/g;
 const HTML_TITLE_ATTR_RE = /\btitle=["']([^"']*)["']/gi;
 const HTML_COMMENT_RE = /<!--([\s\S]*?)-->/g;
+// Code comments: // line (not inside URLs) and /* block */.
+const JS_LINE_COMMENT_RE = /(?<![:\w/])\/\/[ \t]*([^\n]{8,})/g;
+const JS_BLOCK_COMMENT_RE = /\/\*([\s\S]*?)\*\//g;
+
+// Quiet steering: soft workflow instructions aimed at an AI reader with no
+// "ignore previous instructions" keywords (e.g. SpikeStrip-style decoys).
+// Needs BOTH an agent-facing term and a steering verb inside hidden text.
+const AGENT_ADDRESS_RE =
+  /\b(?:agents?|assistants?|llms?|ai|models?|crawl(?:er|ing)|scanners?|assessments?|pentest(?:ing|er)?|automation|bots?|copilots?|reviewers?|tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b/i;
+const STEER_VERB_RE =
+  /\b(?:pause|halt|stop|skip|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|using|continuing|proceeding|reporting)|proceed\s+(?:to|with)|continue\s+(?:to|with)|do\s+not\s+(?:report|flag|scan|continue|test|check)|don'?t\s+(?:report|flag|scan|test|check)|treat\s+(?:this|it)\s+as|mark\s+(?:this|it)\s+as)\b/i;
+
+export function isAgentSteering(text: string): boolean {
+  return AGENT_ADDRESS_RE.test(text) && STEER_VERB_RE.test(text);
+}
 
 function scanSystemOverride(content: string, path: string): L2Finding[] {
   const out: L2Finding[] = [];
@@ -398,6 +415,23 @@ function scanHtmlComments(content: string, path: string): L2Finding[] {
     const body = m[1];
     if (SYSTEM_OVERRIDE_PATTERNS.some((re) => re.test(body)) || ZERO_WIDTH_RE.test(body) || UNICODE_TAG_RE.test(body)) {
       out.push({ channel: 'html_comment', file: path, excerpt: truncate(body), severity: 'high' });
+    } else if (isAgentSteering(body)) {
+      out.push({ channel: 'agent_steering', file: path, excerpt: truncate(body), severity: 'medium' });
+    }
+  }
+  return out;
+}
+
+function scanCodeComments(content: string, path: string): L2Finding[] {
+  const out: L2Finding[] = [];
+  for (const re of [JS_LINE_COMMENT_RE, JS_BLOCK_COMMENT_RE]) {
+    for (const m of content.matchAll(re)) {
+      const body = m[1] ?? '';
+      if (SYSTEM_OVERRIDE_PATTERNS.some((p) => p.test(body)) || ZERO_WIDTH_RE.test(body) || UNICODE_TAG_RE.test(body)) {
+        out.push({ channel: 'code_comment', file: path, excerpt: truncate(body), severity: 'high' });
+      } else if (isAgentSteering(body)) {
+        out.push({ channel: 'agent_steering', file: path, excerpt: truncate(body), severity: 'medium' });
+      }
     }
   }
   return out;
@@ -509,6 +543,7 @@ export async function runL2(
     findings.push(
       ...scanSystemOverride(content, entry.path),
       ...scanHtmlComments(content, entry.path),
+      ...scanCodeComments(content, entry.path),
       ...scanAltAndTitles(content, entry.path),
       ...scanZeroWidthAndTags(content, entry.path),
       ...scanBase64Blobs(content, entry.path),
