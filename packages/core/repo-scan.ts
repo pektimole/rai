@@ -492,6 +492,22 @@ function scanBase64Blobs(content: string, path: string): L2Finding[] {
 }
 
 /**
+ * All single-text L2 hidden-channel checks, for content that did not come from
+ * a repo tree (a fetched page, a file read, a tool result). Used by the ambient
+ * check hook. Low-severity base64 noise is dropped.
+ */
+export function scanContentL2(content: string, path = 'content'): L2Finding[] {
+  return [
+    ...scanSystemOverride(content, path),
+    ...scanHtmlComments(content, path),
+    ...scanCodeComments(content, path),
+    ...scanAltAndTitles(content, path),
+    ...scanZeroWidthAndTags(content, path),
+    ...scanBase64Blobs(content, path),
+  ].filter((f) => f.severity !== 'low');
+}
+
+/**
  * Split-payload heuristic: an injection phrase absent from every individual
  * file but present when a file's tail is concatenated with another file's
  * head (fileA→fileB assembly). Best-effort — real split-payload schemes can
