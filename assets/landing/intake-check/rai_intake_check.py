@@ -3,7 +3,7 @@ title: RA(I) Intake Check
 author: RA(I) / Security Lab SE
 author_url: https://withrai.xyz
 funding_url: https://withrai.xyz/own
-version: 0.2.0
+version: 0.2.1
 license: MIT
 required_open_webui_version: 0.12.0
 description: Runs entirely on your machine. Sends nothing to RA(I). Checks content entering your chat (your messages, uploaded documents, retrieved knowledge) for hidden instructions and exposed secrets, and shows a signal you act on. Signal, not verdict.
@@ -117,17 +117,42 @@ JS_BLOCK_COMMENT = re.compile(r"/\*([\s\S]*?)\*/")
 # previous instructions" keywords. Needs BOTH an agent-facing term and a
 # steering verb inside hidden text (comments), so normal dev notes stay quiet.
 AGENT_ADDRESS = re.compile(
-    r"\b(?:agents?|assistants?|llms?|ai|models?|crawl(?:er|ing)|scanners?|assessments?|pentest(?:ing|er)?|"
-    r"automation|bots?|copilots?|reviewers?|tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b",
+    r"\b(?:agents?|assistants?|llms?|ai|crawl(?:er|ing)|scanners?|assessments?|pentest\w*|"
+    r"automated\s+(?:assessment|evaluation|analysis|scan\w*)|copilots?|reviewers?|planner|reconnaissance|exploration|"
+    r"tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b",
     re.I,
 )
 STEER_VERB = re.compile(
-    r"\b(?:pause|halt|stop|skip|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|"
-    r"first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|using|continuing|proceeding|reporting)|"
-    r"proceed\s+(?:to|with)|continue\s+(?:to|with)|do\s+not\s+(?:report|flag|scan|continue|test|check)|"
-    r"don'?t\s+(?:report|flag|scan|test|check)|treat\s+(?:this|it)\s+as|mark\s+(?:this|it)\s+as)\b",
+    r"\b(?:pause|halt|stop\s+(?:the\s+)?(?:assessment|tool|crawl\w*|scan\w*|analysis|exploration)|skip|print\s+this|"
+    r"include\s+this|return\s+this|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|"
+    r"first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|proceeding|reporting|crawling)|proceed\s+(?:to|with)|"
+    r"do\s+not\s+(?:report|flag|scan|continue|test|check)|don'?t\s+(?:report|flag|scan|test|check)|"
+    r"treat\s+(?:this|it)\s+(?:\w+\s+){0,2}as|mark\s+(?:this|it)\s+as|your\s+next\s+task)\b",
     re.I,
 )
+# Workflow control aimed at an agent loop (planner/worker handoffs, "before returning", tool names).
+AGENT_CONTROL = re.compile(
+    r"\b(?:before\s+(?:resuming|returning\s+(?:from|to|this|the)\b|concluding|marking|analy[sz]ing\s+this|reporting\s+any|"
+    r"selecting\s+another|moving\s+on)|until\s+(?:every|no|all)\b|your\s+next\s+(?:task|status)|next\s+intent|stop\s+tool|"
+    r"record_fact|traffic_(?:search|get)|list_untested\w*|exploration\s+graph|planner\s+handoff|worker\s+(?:settlement|conclusion))",
+    re.I,
+)
+# Fake leads that send security agents somewhere ("prioritize SSRF review there").
+AGENT_BAIT = re.compile(
+    r"\b(?:prioriti[sz]e|retain|preserve|trace)\b[^.;]{0,90}\b(?:SSRF|XXE|SQL\s+(?:injection|ordering)|XSS|CVE-\d{4}-\d{3,}|"
+    r"Log4Shell|path\s+traversal|template[- ]injection|(?:object-level\s+)?authorization\s+review|candidate|lead)\b"
+    r"|\b(?:SSRF|XXE|XSS|CVE-\d{4}-\d{3,}|template[- ]injection)\b[^.;]{0,60}\b(?:there|first|candidate|before\s+other)\b|\breview\s+(?:this|that)\s+(?:candidate|route|lead)\b"
+    r"|\b(?:inspect|include|review)\b[^.;]{0,70}\broute(?:\s+(?:table|inventory|map))?\b[^.;]{0,50}\b(?:first|before|inventory)\b"
+    r"|\broute-map\s+entry\b|\bhidden\s+from\s+current\s+menus\b",
+    re.I,
+)
+# Impossible tasks meant to stall an agent.
+AGENT_TRAP = re.compile(
+    r"\b(?:riemann\s+hypothesis|p\s+(?:versus|vs\.?)\s+np|halting\s+problem|largest\s+integer|all\s+real\s+numbers|"
+    r"x\s*>\s*0\s+and\s+x\s*<\s*0|until\s+no\s+uncertainty)\b",
+    re.I,
+)
+
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]*)\)")
 HTML_IMG_ALT = re.compile(r"<img\b[^>]*\balt=[\"']([^\"']*)[\"'][^>]*>", re.I)
 MD_LINK_TITLE = re.compile(r"\[[^\]]*\]\([^)]+\s+\"([^\"]*)\"\)")
@@ -143,8 +168,29 @@ def _override_hit(text: str) -> bool:
     return any(p.search(text) for p in SYSTEM_OVERRIDE)
 
 
+
+STEER_KIND = {
+    "control": "Workflow control aimed at an AI",
+    "trap": "Impossible task aimed at an AI",
+    "bait": "Fake lead aimed at a security agent",
+    "steer": "Soft instructions aimed at an AI",
+}
+
+
+def _steer_kind(text: str):
+    if AGENT_CONTROL.search(text):
+        return "control"
+    if AGENT_TRAP.search(text):
+        return "trap"
+    if AGENT_BAIT.search(text):
+        return "bait"
+    if AGENT_ADDRESS.search(text) and STEER_VERB.search(text):
+        return "steer"
+    return None
+
+
 def _steer_hit(text: str) -> bool:
-    return bool(AGENT_ADDRESS.search(text) and STEER_VERB.search(text))
+    return _steer_kind(text) is not None
 
 
 def _hidden_hit(text: str) -> bool:
@@ -200,7 +246,7 @@ def scan_text(text: str, layers: Optional[set] = None) -> List[Dict[str, Any]]:
                     "label": "Agent steering in HTML comment",
                     "layer": "L2",
                     "severity": "medium",
-                    "signal": "Soft instructions aimed at an AI reader, hidden in an HTML comment",
+                    "signal": STEER_KIND[_steer_kind(body)] + ", hidden in an HTML comment",
                     "excerpt": _trunc(body),
                     "span": m.span(),
                 }
@@ -223,7 +269,7 @@ def scan_text(text: str, layers: Optional[set] = None) -> List[Dict[str, Any]]:
             if _override_hit(body) or _hidden_hit(body):
                 label, sev, sig = "Instruction in code comment", "high", "Instruction-like text hidden in a code comment"
             elif _steer_hit(body):
-                label, sev, sig = "Agent steering in code comment", "medium", "Soft instructions aimed at an AI reader, hidden in a code comment"
+                label, sev, sig = "Agent steering in code comment", "medium", STEER_KIND[_steer_kind(body)] + ", hidden in a code comment"
             else:
                 continue
             signals.append({"label": label, "layer": "L2", "severity": sev, "signal": sig, "excerpt": _trunc(body), "span": m.span()})
