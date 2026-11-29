@@ -1,15 +1,15 @@
 """
-title: RA(I) Intake Check
-author: RA(I) / Security Lab SE
+title: RAI Intake Check
+author: RAI / Security Lab SE
 author_url: https://withrai.xyz
 funding_url: https://withrai.xyz/own
 version: 0.2.1
 license: MIT
 required_open_webui_version: 0.12.0
-description: Runs entirely on your machine. Sends nothing to RA(I). Checks content entering your chat (your messages, uploaded documents, retrieved knowledge) for hidden instructions and exposed secrets, and shows a signal you act on. Signal, not verdict.
+description: Runs entirely on your machine. Sends nothing to RAI. Checks content entering your chat (your messages, uploaded documents, retrieved knowledge) for hidden instructions and exposed secrets, and shows a signal you act on. Signal, not verdict.
 """
 
-# RA(I) Intake Check, Open WebUI Filter Function (OL-660, spec rai/docs/37).
+# RAI Intake Check, Open WebUI Filter Function (OL-660, spec rai/docs/37).
 #
 # What it is: a pattern + heuristic layer (RAI P0 floor + L2 hidden-channel
 # checks) that runs on text BEFORE it reaches the model context. It is a
@@ -23,7 +23,7 @@ description: Runs entirely on your machine. Sends nothing to RA(I). Checks conte
 #
 # Placeholders left in the context under action=drop are deliberately bland and
 # carry no threat labels: a model that reads "security alert" in its input may
-# invent a verdict dialog of its own, which the user could mistake for RA(I)'s.
+# invent a verdict dialog of its own, which the user could mistake for RAI's.
 # The labels live only in the status line the human sees.
 #
 # Hooks (Open WebUI 0.12.x):
@@ -326,7 +326,7 @@ def strip_spans(text: str, signals: List[Dict[str, Any]]) -> str:
     """Remove matched spans (and all hidden characters) from text."""
     spans = sorted([s["span"] for s in signals if s.get("span")], reverse=True)
     for a, b in spans:
-        text = text[:a] + "[removed by RA(I)]" + text[b:]
+        text = text[:a] + "[removed by RAI]" + text[b:]
     text = ZERO_WIDTH.sub("", text)
     text = UNICODE_TAG.sub("", text)
     text = BIDI_OVERRIDE.sub("", text)
@@ -336,7 +336,7 @@ def strip_spans(text: str, signals: List[Dict[str, Any]]) -> str:
 def summarize(where: str, signals: List[Dict[str, Any]]) -> str:
     top = signals[0]
     more = f" (+{len(signals) - 1} more)" if len(signals) > 1 else ""
-    return f"RA(I) signal · {top['layer']} · {top['label']} in {where}: {top['signal']}{more}"
+    return f"RAI signal · {top['layer']} · {top['label']} in {where}: {top['signal']}{more}"
 
 
 # ---------------------------------------------------------------------------
@@ -512,7 +512,7 @@ class Filter:
                 f["ref"]["content"] = r["text"]
 
         if total == 0 and self._uv(__user__, "show_clean", False):
-            await self._emit(__event_emitter__, "RA(I): checked, no signals.", level="info")
+            await self._emit(__event_emitter__, "RAI: checked, no signals.", level="info")
         return body
 
     async def request(self, body: dict, __user__: Optional[dict] = None, __event_emitter__: Optional[Callable] = None) -> dict:
