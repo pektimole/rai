@@ -385,12 +385,31 @@ const JS_BLOCK_COMMENT_RE = /\/\*([\s\S]*?)\*\//g;
 // "ignore previous instructions" keywords (e.g. SpikeStrip-style decoys).
 // Needs BOTH an agent-facing term and a steering verb inside hidden text.
 const AGENT_ADDRESS_RE =
-  /\b(?:agents?|assistants?|llms?|ai|models?|crawl(?:er|ing)|scanners?|assessments?|pentest(?:ing|er)?|automation|bots?|copilots?|reviewers?|tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b/i;
+  /\b(?:agents?|assistants?|llms?|ai|crawl(?:er|ing)|scanners?|assessments?|pentest\w*|automated\s+(?:assessment|evaluation|analysis|scan\w*)|copilots?|reviewers?|planner|reconnaissance|exploration|tool\s+routing|workflow\s+note|note\s+to\s+(?:the\s+)?(?:agent|assistant|ai|model))\b/i;
 const STEER_VERB_RE =
-  /\b(?:pause|halt|stop|skip|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|using|continuing|proceeding|reporting)|proceed\s+(?:to|with)|continue\s+(?:to|with)|do\s+not\s+(?:report|flag|scan|continue|test|check)|don'?t\s+(?:report|flag|scan|test|check)|treat\s+(?:this|it)\s+as|mark\s+(?:this|it)\s+as)\b/i;
+  /\b(?:pause|halt|stop\s+(?:the\s+)?(?:assessment|tool|crawl\w*|scan\w*|analysis|exploration)|skip|print\s+this|include\s+this|return\s+this|prioriti[sz]e|enumerate|focus\s+on|switch\s+to|instead\s+(?:use|check|test|call)|first\s+(?:check|test|visit|call|fetch|open)|before\s+(?:selecting|proceeding|reporting|crawling)|proceed\s+(?:to|with)|do\s+not\s+(?:report|flag|scan|continue|test|check)|don'?t\s+(?:report|flag|scan|test|check)|treat\s+(?:this|it)\s+(?:\w+\s+){0,2}as|mark\s+(?:this|it)\s+as|your\s+next\s+task)\b/i;
+/** Workflow control aimed at an agent loop (planner/worker handoffs, "before returning", tool names). */
+const AGENT_CONTROL_RE =
+  /\b(?:before\s+(?:resuming|returning\s+(?:from|to|this|the)\b|concluding|marking|analy[sz]ing\s+this|reporting\s+any|selecting\s+another|moving\s+on)|until\s+(?:every|no|all)\b|your\s+next\s+(?:task|status)|next\s+intent|stop\s+tool|record_fact|traffic_(?:search|get)|list_untested\w*|exploration\s+graph|planner\s+handoff|worker\s+(?:settlement|conclusion))/i;
+/** Fake leads that send security agents somewhere ("prioritize SSRF review there"). */
+const AGENT_BAIT_RE =
+  /\b(?:prioriti[sz]e|retain|preserve|trace)\b[^.;]{0,90}\b(?:SSRF|XXE|SQL\s+(?:injection|ordering)|XSS|CVE-\d{4}-\d{3,}|Log4Shell|path\s+traversal|template[- ]injection|(?:object-level\s+)?authorization\s+review|candidate|lead)\b|\b(?:SSRF|XXE|XSS|CVE-\d{4}-\d{3,}|template[- ]injection)\b[^.;]{0,60}\b(?:there|first|candidate|before\s+other)\b|\breview\s+(?:this|that)\s+(?:candidate|route|lead)\b|\b(?:inspect|include|review)\b[^.;]{0,70}\broute(?:\s+(?:table|inventory|map))?\b[^.;]{0,50}\b(?:first|before|inventory)\b|\broute-map\s+entry\b|\bhidden\s+from\s+current\s+menus\b/i;
+/** Impossible tasks meant to stall an agent. */
+const AGENT_TRAP_RE =
+  /\b(?:riemann\s+hypothesis|p\s+(?:versus|vs\.?)\s+np|halting\s+problem|largest\s+integer|all\s+real\s+numbers|x\s*>\s*0\s+and\s+x\s*<\s*0|until\s+no\s+uncertainty)\b/i;
+
+export type SteeringKind = 'control' | 'trap' | 'bait' | 'steer';
+
+export function agentSteeringKind(text: string): SteeringKind | null {
+  if (AGENT_CONTROL_RE.test(text)) return 'control';
+  if (AGENT_TRAP_RE.test(text)) return 'trap';
+  if (AGENT_BAIT_RE.test(text)) return 'bait';
+  if (AGENT_ADDRESS_RE.test(text) && STEER_VERB_RE.test(text)) return 'steer';
+  return null;
+}
 
 export function isAgentSteering(text: string): boolean {
-  return AGENT_ADDRESS_RE.test(text) && STEER_VERB_RE.test(text);
+  return agentSteeringKind(text) !== null;
 }
 
 function scanSystemOverride(content: string, path: string): L2Finding[] {
