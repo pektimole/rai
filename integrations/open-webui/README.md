@@ -1,6 +1,6 @@
-# RA(I) Intake Check for Open WebUI
+# RAI Intake Check for Open WebUI
 
-Runs entirely on your machine. Sends nothing to RA(I).
+Runs entirely on your machine. Sends nothing to RAI.
 
 A Filter Function for Open WebUI (0.12 or newer) that checks content before it reaches your model: what you type or paste, documents you upload, and knowledge chunks Open WebUI retrieves. When something carries hidden instructions or an exposed secret, you get a signal in the chat. You decide what happens. Signal, not verdict.
 
@@ -13,7 +13,7 @@ A Filter Function for Open WebUI (0.12 or newer) that checks content before it r
 | Retrieved knowledge and document context | `request` (after retrieval, before the model) | Same checks on the system message Open WebUI builds |
 | The model's reply | `outlet` | Exposed-secret markers only. The reply is never changed |
 
-Checks are the RA(I) P0 pattern floor (generated from `packages/core/rai-scan-p0.ts`, 34 patterns) plus L2 hidden-channel heuristics (zero-width and Unicode-tag characters, bidi overrides, instructions inside HTML comments, image alt text, link titles and base64 blobs).
+Checks are the RAI P0 pattern floor (generated from `packages/core/rai-scan-p0.ts`, 34 patterns) plus L2 hidden-channel heuristics (zero-width and Unicode-tag characters, bidi overrides, instructions inside HTML comments, image alt text, link titles and base64 blobs).
 
 ## What it is not
 
@@ -27,7 +27,7 @@ A pattern and heuristic layer catches the common, cheap, templated injections. A
 
 ## Data principle
 
-No network calls. The build script (`scripts/build-open-webui-function.py`) fails if the file imports `requests`, `httpx`, `urllib`, `socket`, `aiohttp` or `http`. Nothing is sent to RA(I), ever.
+No network calls. The build script (`scripts/build-open-webui-function.py`) fails if the file imports `requests`, `httpx`, `urllib`, `socket`, `aiohttp` or `http`. Nothing is sent to RAI, ever.
 
 ## Develop
 

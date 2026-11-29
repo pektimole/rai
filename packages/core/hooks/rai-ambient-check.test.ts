@@ -53,7 +53,7 @@ describe('ambient check: hook output', () => {
     const out = JSON.parse(
       await handle(JSON.stringify({ tool_name: 'WebFetch', tool_input: { url: 'https://x.test' }, tool_response: { result: SPIKE } })),
     );
-    expect(out.systemMessage).toMatch(/^RA\(I\) signal · WebFetch: https:\/\/x\.test/);
+    expect(out.systemMessage).toMatch(/^RAI signal · WebFetch: https:\/\/x\.test/);
     expect(out.systemMessage).toMatch(/Signal, not verdict\. Your call\./);
     expect(out.hookSpecificOutput.hookEventName).toBe('PostToolUse');
     expect(out.hookSpecificOutput.additionalContext).toMatch(/untrusted data/);
