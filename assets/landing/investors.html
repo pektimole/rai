@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:image" content="https://withrai.xyz/og.png">
@@ -10,285 +9,296 @@
 <meta property="og:site_name" content="RAI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://withrai.xyz/og.png">
-<meta name="description" content="RAI, SSL was invented once. Investor brief.">
-<title>RAI, SSL was invented once.</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="description" content="RAI investor brief: why now, what RAI is, proof so far.">
+<title>RAI, investor brief</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#e8ff00;--teal:#00e5c8;}
-html{background:var(--bg);}
-body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;line-height:1.6;cursor:none;overflow-x:hidden;}
-body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;}
-#cursor{position:fixed;width:8px;height:8px;background:var(--text);border-radius:50%;pointer-events:none;z-index:10000;transform:translate(-50%,-50%);transition:width .15s,height .15s;}
-#cursor.large{width:20px;height:20px;background:transparent;border:1px solid var(--text);}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:24px 48px;transition:border-color .3s,background .3s;}
-nav.scrolled{border-bottom:1px solid var(--border);background:rgba(8,8,8,.92);backdrop-filter:blur(12px);}
-.nav-logo{font-family:'DM Mono',monospace;font-size:16px;text-decoration:none;color:var(--text);}
-.nav-logo span{color:var(--accent);}
-.nav-cta{background:transparent;color:var(--accent);border:1px solid rgba(232,255,0,.3);padding:10px 20px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:none;text-decoration:none;transition:border-color .2s;}
-.nav-cta:hover{border-color:var(--accent);}
-/* HERO */
-.hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
-.hero-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(232,255,0,.04) 0%,transparent 60%);pointer-events:none;}
-.hero-left{padding:140px 64px 100px 80px;border-right:1px solid var(--border);}
-.hero-right{padding:140px 64px 100px 64px;display:flex;flex-direction:column;gap:40px;}
-.eyebrow{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:32px;}
-.display{font-family:'Fraunces',serif;font-size:clamp(52px,6vw,88px);line-height:1.0;letter-spacing:-1.5px;margin-bottom:48px;}
-.display em{font-style:italic;color:var(--accent);}
-.tension{font-size:14px;color:var(--muted);line-height:1.7;max-width:480px;margin-bottom:32px;}
-.tension em{color:var(--text);font-style:normal;}
-.intro-line{font-family:'Fraunces',serif;font-style:italic;font-size:15px;color:var(--muted);margin-bottom:40px;}
-.intro-line strong{color:var(--text);font-style:normal;font-weight:400;}
-.btn-ghost-accent{display:inline-block;color:var(--accent);padding:14px 28px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:none;border:1px solid rgba(232,255,0,.3);transition:border-color .2s;}
-.btn-ghost-accent:hover{border-color:var(--accent);}
-.btn-ghost{display:inline-block;color:var(--muted);padding:14px 28px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:none;border:1px solid var(--border);transition:color .2s,border-color .2s;}
-.btn-ghost:hover{color:var(--text);border-color:var(--muted);}
-.cta-group{display:flex;gap:16px;flex-wrap:wrap;}
-/* STATS */
-.stats-block{border:1px solid var(--border);}
-.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;}
-.stat{padding:24px 20px;border-right:1px solid var(--border);}
-.stat:last-child{border-right:none;}
-.stat-num{font-family:'Fraunces',serif;font-size:32px;letter-spacing:-0.5px;color:var(--text);}
-.stat-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
-/* ARC */
-.arc-section{padding:100px 80px;border-bottom:1px solid var(--border);}
-.arc-h{font-family:'Fraunces',serif;font-size:clamp(28px,3vw,44px);line-height:1.1;margin-bottom:16px;}
-.arc-h em{font-style:italic;color:var(--accent);}
-.arc-body{font-size:14px;color:var(--muted);max-width:640px;line-height:1.7;margin-bottom:64px;}
-.arc-body em{color:var(--text);font-style:normal;}
-.arc-timeline{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;border:1px solid var(--border);}
-.arc-step{padding:40px 32px;border-right:1px solid var(--border);}
-.arc-step:last-child{border-right:none;border:1px solid rgba(232,255,0,.2);background:rgba(232,255,0,.02);}
-.arc-year{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
-.arc-event{font-family:'Fraunces',serif;font-size:16px;margin-bottom:8px;}
-.arc-desc{font-size:11px;color:var(--muted);line-height:1.5;}
-/* EXIT TABLE */
-.exit-section{padding:0 80px 100px;border-bottom:1px solid var(--border);}
-.exit-h{font-family:'Fraunces',serif;font-size:28px;line-height:1.1;margin-bottom:32px;}
-.exit-h em{font-style:italic;color:var(--accent);}
-.exit-table{border:1px solid var(--border);width:100%;border-collapse:collapse;}
-.exit-table th{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:400;}
-.exit-table td{font-size:12px;padding:16px;border-bottom:1px solid var(--border);color:var(--muted);}
-.exit-table td:first-child{color:var(--text);}
-.exit-table .rai-row td{color:var(--accent);border-color:rgba(232,255,0,.2);}
-.exit-table .rai-row td:first-child{color:var(--accent);font-family:'Fraunces',serif;font-size:14px;}
-.exit-table tbody tr:last-child td{border-bottom:none;}
-/* SEED */
-.seed-section{padding:0 80px 100px;}
-.seed-inner{border:1px solid rgba(232,255,0,.2);padding:64px;background:rgba(232,255,0,.02);}
-.seed-ask{font-family:'Fraunces',serif;font-size:72px;letter-spacing:-2px;color:var(--accent);margin-bottom:8px;}
-.seed-label{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);margin-bottom:32px;}
-.seed-body{font-size:14px;color:var(--muted);max-width:480px;line-height:1.6;margin-bottom:40px;}
-footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-between;}
-.footer-logo{font-family:'DM Mono',monospace;font-size:14px;color:var(--text);}
-.footer-logo span{color:var(--accent);}
-.footer-right{font-size:11px;color:var(--muted);}
-.footer-right a{color:var(--muted);text-decoration:none;margin-left:24px;}
-@media(max-width:900px){.hero{grid-template-columns:1fr;}.hero-right{display:none;}.hero-left{padding:120px 32px 80px;}.arc-section,.exit-section,.seed-section{padding:64px 32px;}.arc-timeline{grid-template-columns:1fr 1fr;}.arc-step{border-bottom:1px solid var(--border);}.stats-row{grid-template-columns:1fr 1fr;}.stat{border-bottom:1px solid var(--border);}footer{flex-direction:column;gap:16px;padding:32px;}}
+:root{
+ --bg:#f6f3ec;
+ --card:#ffffff;
+ --text:#1f1d1a;
+ --muted:#5f5b54;
+ --border:#e2ddd2;
+ --teal:#0f6e56;
+ --teal-dark:#085041;
+ --teal-tint:#e1f5ee;
+ --coral-tint:#faece7;
+ --coral-line:#f0997b;
+ --coral-text:#712b13;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+ --serif:'Fraunces',Georgia,serif;
+ --mono:'DM Mono',ui-monospace,Menlo,monospace;
+}
+html{background:var(--bg);-webkit-text-size-adjust:100%;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.6;overflow-x:hidden;}
+a{color:var(--teal);}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px;}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px;}
+
+nav{position:sticky;top:0;z-index:10;background:rgba(246,243,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid transparent;transition:border-color .2s;}
+nav.scrolled{border-bottom-color:var(--border);}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px;}
+.logo{font-family:var(--mono);font-size:17px;color:var(--text);text-decoration:none;letter-spacing:.02em;}
+.logo span{color:var(--teal);}
+.nav-links{display:none;gap:26px;list-style:none;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:15px;}
+.nav-links a:hover{color:var(--text);}
+.nav-cta{background:var(--teal);color:#fff;text-decoration:none;font-size:14px;font-weight:500;padding:9px 16px;border-radius:999px;white-space:nowrap;}
+
+.hero{padding:40px 0 56px;}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center;}
+.kicker{font-size:14px;color:var(--teal);font-weight:500;margin-bottom:14px;}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,10vw,78px);line-height:1.02;letter-spacing:-1.2px;margin-bottom:20px;}
+h1 em{font-style:italic;color:var(--teal);}
+.lead{font-size:18px;color:var(--muted);max-width:520px;margin-bottom:28px;}
+.ctas{display:flex;flex-direction:column;gap:12px;max-width:360px;}
+.btn{display:block;text-align:center;text-decoration:none;font-size:16px;font-weight:500;padding:15px 22px;border-radius:14px;}
+.btn-main{background:var(--teal);color:#fff;}
+.btn-main:hover{background:var(--teal-dark);}
+.btn-soft{background:transparent;color:var(--text);border:1.5px solid var(--border);}
+.btn-soft:hover{border-color:var(--muted);}
+.reassure{font-size:14px;color:var(--muted);margin-top:16px;}
+
+.demo{position:relative;max-width:440px;width:100%;justify-self:center;padding:8px 6px 0;}
+.demo-label{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:10px;letter-spacing:.04em;}
+.page{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px 20px 18px;transform:rotate(-2deg);box-shadow:0 1px 2px rgba(60,50,30,.06),0 18px 40px -12px rgba(60,50,30,.22);}
+.page h3{font-family:var(--serif);font-weight:500;font-size:22px;}
+.page .src{font-family:var(--mono);font-size:12px;color:#888780;margin-bottom:14px;}
+.dish{display:flex;justify-content:space-between;font-size:15px;color:#444441;padding:5px 0;border-bottom:1px dotted var(--border);}
+.hidden-note{position:relative;margin-top:14px;font-size:14px;line-height:1.5;padding:10px 12px;background:var(--coral-tint);color:var(--coral-text);border:1.5px dashed var(--coral-line);border-radius:10px;}
+.hidden-note b{font-weight:600;}
+.signal{position:relative;display:flex;gap:12px;align-items:flex-start;background:var(--teal-tint);color:var(--teal-dark);border:1px solid #9fe1cb;border-radius:16px;padding:14px 16px;margin:0 0 0 18px;font-size:15px;line-height:1.45;transform:rotate(1deg);box-shadow:0 14px 30px -14px rgba(8,80,65,.35);}
+.link-line{height:22px;margin-left:46px;border-left:1.5px dashed var(--coral-line);transform:rotate(-2deg);}
+.signal .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--teal);margin-top:6px;}
+.signal strong{display:block;font-weight:600;}
+
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;}
+.tab.on{background:var(--text);border-color:var(--text);color:var(--bg);}
+.slides{display:grid;}
+.slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;}
+.slide.on{opacity:1;visibility:visible;transition:opacity .45s ease;}
+.progress{height:3px;background:var(--border);border-radius:3px;margin-top:18px;overflow:hidden;}
+.progress span{display:block;height:100%;width:0;background:var(--teal);}
+.progress.run span{animation:prog var(--dur,6.5s) linear forwards;}
+@keyframes prog{to{width:100%;}}
+.demo-label{margin:10px 0 0;}
+.record{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center;}
+.log{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:8px 18px;box-shadow:0 18px 40px -16px rgba(60,50,30,.2);}
+.log-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px 0;border-bottom:1px dotted var(--border);font-size:15px;}
+.log-row:last-child{border-bottom:none;}
+.log-row .t{font-family:var(--mono);font-size:12px;color:#888780;grid-row:span 2;padding-top:3px;}
+.log-row .w{color:var(--muted);font-size:14px;}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;margin-right:6px;}
+.pill.ok{background:var(--teal-tint);color:var(--teal-dark);}
+.pill.no{background:var(--coral-tint);color:var(--coral-text);}
+@media(min-width:900px){.record{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;}}
+section.block{padding:64px 0;border-top:1px solid var(--border);}
+h2{font-family:var(--serif);font-weight:500;font-size:clamp(30px,6vw,44px);line-height:1.12;margin-bottom:14px;}
+h2 em{font-style:italic;color:var(--teal);}
+.sub{color:var(--muted);max-width:560px;margin-bottom:32px;}
+
+.steps{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;counter-reset:s;}
+.step{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.step .n{font-family:var(--mono);font-size:13px;color:var(--teal);margin-bottom:6px;}
+.step h3{font-size:18px;font-weight:600;margin-bottom:4px;}
+.step p{font-size:15px;color:var(--muted);}
+
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.card{display:block;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;text-decoration:none;color:inherit;}
+.card:hover{border-color:var(--teal);}
+.card .tag{display:inline-block;font-size:13px;font-weight:500;color:var(--teal-dark);background:var(--teal-tint);padding:3px 10px;border-radius:999px;margin-bottom:12px;}
+.card h3{font-family:var(--serif);font-weight:500;font-size:22px;margin-bottom:6px;}
+.card p{font-size:15px;color:var(--muted);margin-bottom:12px;}
+.card .go{font-size:15px;font-weight:500;color:var(--teal);}
+
+.why{font-family:var(--serif);font-size:clamp(22px,4.5vw,30px);line-height:1.3;max-width:720px;}
+.why em{color:var(--teal);}
+
+.promises{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.promise{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;}
+.promise h3{font-size:16px;font-weight:600;margin-bottom:4px;}
+.promise p{font-size:14px;color:var(--muted);}
+
+.who p{max-width:640px;color:var(--muted);}
+.who p.sig{margin-top:14px;font-size:15px;}
+
+.signup{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px 22px;max-width:560px;}
+.signup form{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+.signup input[type=email]{font:inherit;font-size:17px;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);}
+.signup button{font:inherit;font-size:16px;font-weight:500;padding:14px 22px;border:none;border-radius:12px;background:var(--teal);color:#fff;cursor:pointer;}
+.signup button:hover{background:var(--teal-dark);}
+.signup .small{font-size:13px;color:var(--muted);margin-top:10px;}
+#accessConfirm{display:none;margin-top:14px;color:var(--teal-dark);font-weight:500;}
+#formErr{display:none;margin-top:10px;font-size:14px;color:var(--coral-text);}
+
+footer{border-top:1px solid var(--border);padding:40px 0 56px;font-size:14px;color:var(--muted);}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;}
+footer ul{list-style:none;display:flex;flex-wrap:wrap;gap:10px 20px;}
+footer a{color:var(--muted);text-decoration:none;}
+footer a:hover{color:var(--text);}
+
+@media(min-width:900px){
+ .nav-links{display:flex;}
+ .hero{padding:72px 0 88px;}
+ .hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;}
+ .ctas{flex-direction:row;max-width:none;}
+ section.block{padding:96px 0;}
+ .steps,.cards{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .promises{grid-template-columns:repeat(4,minmax(0,1fr));}
+ footer .wrap{grid-template-columns:1fr auto;align-items:start;}
+}
+@media(prefers-reduced-motion:no-preference){
+ .slide.on .hidden-note{animation:reveal .7s ease-out .3s both;}
+ .slide.on .link-line{animation:grow .4s ease-out 1s both;transform-origin:top;}
+ .slide.on .signal{animation:pop .55s cubic-bezier(.2,.9,.3,1.2) 1.3s both;}
+ .signal .dot{animation:pulse 2.4s ease-in-out 2.2s infinite;}
+ @keyframes reveal{from{opacity:0;filter:blur(4px);}to{opacity:1;filter:none;}}
+ @keyframes grow{from{transform:rotate(-2deg) scaleY(0);}to{transform:rotate(-2deg) scaleY(1);}}
+ @keyframes pop{from{opacity:0;transform:translateY(14px) rotate(1deg);}to{opacity:1;transform:rotate(1deg);}}
+ @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(15,110,86,.45);}50%{box-shadow:0 0 0 7px rgba(15,110,86,0);}}
+}
+</style>
+<style>
+.stats{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;}
+.stat .big{font-family:var(--serif);font-size:40px;line-height:1.05;color:var(--teal);margin-bottom:8px;}
+.stat h3{font-size:17px;font-weight:600;margin-bottom:6px;}
+.stat p{font-size:15px;color:var(--muted);}
+.stat .srcl{display:block;margin-top:10px;font-size:13px;}
+table.land{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+table.land th,table.land td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+table.land th{font-size:13px;color:var(--muted);font-weight:500;}
+table.land tr:last-child td{border-bottom:none;}
+table.land tr.us td{background:var(--teal-tint);color:var(--teal-dark);}
+.tablewrap{overflow-x:auto;}
+.note{font-size:14px;color:var(--muted);margin-top:12px;max-width:640px;}
+@media(min-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 </head>
 <body>
-<div id="cursor"></div>
-
-<nav id="nav">
- <a href="/" class="nav-logo"><span>R</span>(AI)</a>
- <a href="mailto:go@withrai.xyz" class="nav-cta">Request deck</a>
+<nav id="nav" aria-label="Main">
+ <div class="wrap">
+  <a class="logo" href="/" aria-label="RAI home"><span>R</span>(AI)</a>
+  <ul class="nav-links">
+   <li><a href="#why">Why now</a></li>
+   <li><a href="#what">What RAI is</a></li>
+   <li><a href="#proof">Proof</a></li>
+   <li><a href="#landscape">Landscape</a></li>
+  </ul>
+  <a class="nav-cta" href="mailto:go@withrai.xyz?subject=RAI%20deck">Request deck</a>
+ </div>
 </nav>
 
-<div class="hero">
- <div class="hero-glow"></div>
- <div class="hero-left">
- <div class="eyebrow">Personal Ambient AI Security · Investors</div>
- <div class="display">SSL was<br>invented <em>once.</em></div>
- <p class="tension">
- Every transaction runs through it. Nobody thinks about it. Nobody configures it.
- AI changed the threat layer overnight. Nobody built the protection layer.
- <em>That's the category.</em>
- </p>
- <div class="intro-line"><strong>RAI</strong> · <em>your personal ambient AI security.</em></div>
- <div class="cta-group">
- <a href="mailto:go@withrai.xyz" class="btn-ghost-accent">Request deck →</a>
- <a href="#landscape" class="btn-ghost">See the exit landscape</a>
- </div>
- </div>
- <div class="hero-right">
- <div class="stats-block">
- <div class="stats-row">
- <div class="stat">
- <div class="stat-num">$312M</div>
- <div class="stat-label">Avg acquisition</div>
- </div>
- <div class="stat">
- <div class="stat-num">5.4mo</div>
- <div class="stat-label">Avg age at exit</div>
- </div>
- <div class="stat">
- <div class="stat-num">28×</div>
- <div class="stat-label">Avg return</div>
- </div>
- </div>
- </div>
- <p style="font-size:13px;color:var(--muted);line-height:1.6;">
- Security infrastructure acquired within months of category proof.
- The AI interaction layer is the only protection gap with no market incumbent.
- Same acquisition logic as SSL → browser consolidation. Same inevitability.
- </p>
- <div style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--muted);">
- "SSL was invented once. So was RAI."
- </div>
- </div>
-</div>
-
-<div class="arc-section">
- <div class="eyebrow">The historical arc</div>
- <div class="arc-h">Every time the threat<br>layer changed, we built<br><em>the protection layer.</em></div>
- <p class="arc-body">
- Immune systems. Antivirus. SSL. Each time a new attack surface emerged, infrastructure was invented once: then it ran everywhere, forever. <em>AI changed the threat layer overnight.</em>
- The protection layer doesn't exist yet. This is the founding moment.
- </p>
- <div class="arc-timeline">
- <div class="arc-step">
- <div class="arc-year">Billions of years</div>
- <div class="arc-event">Immune system</div>
- <p class="arc-desc">Adaptive. Invisible. Ambient. Runs without thought. The original protection layer.</p>
- </div>
- <div class="arc-step">
- <div class="arc-year">1987</div>
- <div class="arc-event">Antivirus invented</div>
- <p class="arc-desc">First digital threat. Built the layer. Deployed once. Now runs on every device.</p>
- </div>
- <div class="arc-step">
- <div class="arc-year">1995</div>
- <div class="arc-event">SSL deployed</div>
- <p class="arc-desc">Every transaction. Nobody configures it. Nobody thinks about it. It just runs. Built once.</p>
- </div>
- <div class="arc-step" style="border:1px solid rgba(232,255,0,.2);background:rgba(232,255,0,.02);">
- <div class="arc-year" style="color:var(--accent);">2026</div>
- <div class="arc-event" style="color:var(--accent);">RAI ships</div>
- <p class="arc-desc" style="color:var(--muted);">AI interaction layer. Zero incumbents. Category gap confirmed. The founding moment.</p>
- </div>
- </div>
-</div>
-
-<div class="exit-section" id="landscape">
- <div class="eyebrow">Exit landscape</div>
- <div class="exit-h">The interaction<br>layer <em>gap.</em></div>
- <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table class="exit-table">
- <thead>
- <tr>
- <th>Company</th>
- <th>Exit value</th>
- <th>Age at exit</th>
- <th>Layer protected</th>
- <th>Acquirer</th>
- </tr>
- </thead>
- <tbody>
- <tr>
- <td>Trail Security</td>
- <td>$162M</td>
- <td>~18mo</td>
- <td>Endpoint / EDR</td>
- <td>CrowdStrike</td>
- </tr>
- <tr>
- <td>Ryft</td>
- <td>$100M</td>
- <td>~6mo</td>
- <td>Payment authentication</td>
- <td>Stripe</td>
- </tr>
- <tr>
- <td>Genie Security</td>
- <td>$50M</td>
- <td>~4mo</td>
- <td>IAM / cloud access</td>
- <td>Google</td>
- </tr>
- <tr>
- <td>BASE44</td>
- <td>$80M</td>
- <td>~5mo</td>
- <td>DevSecOps pipeline</td>
- <td>Wiz</td>
- </tr>
- <tr class="rai-row">
- <td>RAI</td>
- <td>TBD</td>
- <td>Now</td>
- <td>AI interaction layer ← the gap</td>
- <td>Anthropic / Microsoft / Google</td>
- </tr>
- </tbody>
- </table></div>
-</div>
-
-<div class="seed-section">
- <div class="seed-inner">
- <div class="eyebrow">Seed round · 2026</div>
- <div class="seed-ask">€1.5M</div>
- <div class="seed-label">RAI · Seed</div>
- <p class="seed-body">
- 7 surfaces live. 3 threat layers covered. Consumer + enterprise product. Trust &amp; Truth Council engine (multi-agent consensus). ActionGate (write gate). M-layer (distributed sensing substrate, Phase 1).
- </p>
- <a href="mailto:go@withrai.xyz" class="btn-ghost-accent" style="display:inline-block;">Request deck → go@withrai.xyz</a>
- </div>
-</div>
-
-<!-- ROUTER THESIS (moved from homepage 2026-11-28) -->
-<section id="router" style="padding:120px 48px;border-top:1px solid var(--border);">
- <style>@media(max-width:900px){#router{padding:64px 24px!important;}#router>div>div[style*="grid"]{grid-template-columns:minmax(0,1fr)!important;gap:40px!important;}}</style>
- <div style="max-width:1200px;margin:0 auto;">
-  <div class="eyebrow">The routing decision</div>
-  <div style="font-family:'Fraunces',serif;font-size:clamp(32px,4vw,56px);line-height:1.05;max-width:680px;margin-bottom:56px;">They told you AI is going local.<br><em>It's going routed.</em></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start;">
-   <div>
-    <p style="font-family:'Fraunces',serif;font-size:17px;line-height:1.65;color:var(--text);margin-bottom:32px;">
-     A model you don't control decides, hundreds of times a day, what stays on your device and what leaves. You never see the decision. You never consented to the classifier. And the company that wrote the rule for "sensitive" is the company whose bill drops when your data stays local.
-    </p>
-    <p style="font-family:'Fraunces',serif;font-style:italic;font-size:17px;color:var(--accent);line-height:1.5;">
-     RAI sits on your side of that router. Not the vendor's.
-    </p>
-    <div style="margin-top:48px;font-family:'Fraunces',serif;font-style:italic;font-size:16px;color:var(--muted);">
-     Built to scale at near-zero cost per user.
-    </div>
-   </div>
-   <div>
-    <div style="border:1px solid var(--border);padding:36px;">
-     <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:24px;">Private ≠ Safe ≠ Trustworthy</div>
-     <div style="display:flex;flex-direction:column;gap:20px;margin-bottom:24px;">
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--accent);">Private</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">where your data sits</div></div>
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--text);">Safe</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">whether it can be tampered</div></div>
-      <div><span style="font-family:'Fraunces',serif;font-style:italic;font-size:18px;color:var(--text);">Trustworthy</span><div style="font-size:12px;color:var(--muted);margin-top:4px;">whether you can know what was done</div></div>
-     </div>
-     <div style="font-size:11px;color:var(--muted);padding-top:20px;border-top:1px solid var(--border);">The industry sells you one word.</div>
-    </div>
-    <div style="font-size:11px;color:var(--muted);padding:20px 24px;border:1px solid var(--border);border-top:none;line-height:1.7;">
-     NVIDIA · Apple · Microsoft · Perplexity. One week at Computex 2026. All four moved the inference boundary onto your device. None built the layer that tells you when your data crosses it.
-    </div>
+<main>
+<section class="hero">
+ <div class="wrap" style="grid-template-columns:minmax(0,1fr);">
+  <div>
+   <p class="kicker">RAI · investor brief</p>
+   <h1>AI now acts for people. <em>Nobody holds their side of the record.</em></h1>
+   <p class="lead" style="max-width:640px;">Agents read mails, open links and pay. Attackers now write text for the agent, not the person. Device security vendors and AI platforms each guard their own walls. RAI is the cross-vendor layer that sits with the user: a free signal when something hidden talks to their AI, and a paid record of what they allowed.</p>
+   <div class="ctas">
+    <a class="btn btn-main" href="mailto:go@withrai.xyz?subject=RAI%20deck">Request the deck</a>
+    <a class="btn btn-soft" href="/">See the product page</a>
    </div>
   </div>
  </div>
 </section>
 
+<section class="block" id="why">
+ <div class="wrap">
+  <h2>Why <em>now</em></h2>
+  <p class="sub">Four shifts in 2026, each from a public source.</p>
+  <div class="stats">
+   <div class="stat"><div class="big">~4k to ~10k</div><h3>Cyber incidents per year, mid-2026 to November</h3><p>Bridgewater's estimate (60-day annualized). The turn coincides with the first open-weight model strong at exploits (GLM-5.3, Aug 2026). Causality not proven; Bridgewater prices a one-in-three chance of a destabilizing attack within a year.</p><a class="srcl" href="https://unusualwhales.com/news/cyberattacks-going-parabolic-bridgewater">Coverage of the Bridgewater note, 13 Nov 2026</a></div>
+   <div class="stat"><div class="big">+32%</div><h3>Hidden instructions aimed at AI agents</h3><p>Google scanned billions of pages and found live payloads telling agents to send money, delete files and leak credentials (Nov 2025 to Feb 2026).</p><a class="srcl" href="https://decrypt.co/365677/google-prompt-injection-ai-agents-paypal-enterprise">Report coverage, Apr 2026</a></div>
+   <div class="stat"><div class="big">4 of 26</div><h3>Agents tricked into crypto transfers</h3><p>Zscaler documented two active campaigns where hidden page text made agents pay attacker wallets.</p><a class="srcl" href="https://securityaffairs.com/194822/ai/hidden-web-prompts-trick-ai-agents-into-sending-money.html">Zscaler ThreatLabz coverage, Jul 2026</a></div>
+   <div class="stat"><div class="big">You did it</div><h3>Liability moves to the user</h3><p>Since November 2026, several big US banks count what an agent does in your account as done by you. Users need their own proof of what they allowed.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="block" id="what">
+ <div class="wrap">
+  <h2>What RAI <em>is</em></h2>
+  <div class="cards">
+   <div class="card"><span class="tag">Free, reach</span><h3>The signal</h3><p>A local check flags text written for the AI, not the person (hidden, tiny, in comments, in metadata). Runs on the device, nothing sent to us. Never decides, the user does.</p></div>
+   <div class="card"><span class="tag">Paid, €0.99 / month test</span><h3>The record</h3><p>The user's own log of what they let their AI do, what they refused and when they revoked it. Held on their side, across vendors. In development, demand test live.</p></div>
+   <div class="card"><span class="tag">Later</span><h3>The deeper check</h3><p>Optional multi-source, multi-model check when a signal matters. Costs per check, so it is the natural paid upgrade.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="block" id="proof">
+ <div class="wrap">
+  <h2>Proof <em>so far</em></h2>
+  <div class="stats">
+   <div class="stat"><div class="big">88 / 88</div><h3>Published decoy set flagged</h3><p>SpikeStrip's built-in decoys (Arcanum-Sec, MIT), Nov 2026. Rules were tuned on this set; a held-out run with generated decoys is pending. Not a general detection rate.</p></div>
+   <div class="stat"><div class="big">0 / 22,199</div><h3>False alarms on real code comments</h3><p>Same rules run over 22,199 real comments from open-source packages.</p></div>
+   <div class="stat"><div class="big">Live</div><h3>Ambient check in a real agent</h3><p>Installed as a Claude Code hook. Demo: a page told the agent to claim a deposit; RAI showed the signal, the agent ignored the note and warned the user. One demo, own setup.</p></div>
+   <div class="stat"><div class="big">Test</div><h3>Willingness to pay</h3><p>€0.99 / month record reservation live on withrai.xyz/ledger, read-out mid-December 2026. No payment taken yet.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="block" id="landscape">
+ <div class="wrap">
+  <h2>The <em>landscape</em></h2>
+  <p class="sub">Not an empty field. The open seat is narrower and more defensible.</p>
+  <div class="tablewrap">
+  <table class="land">
+   <tr><th>Who</th><th>What they do</th><th>What they don't</th></tr>
+   <tr><td>Device security (Norton, Bitdefender)</td><td>Agent protection inside their suite, on the device</td><td>No cross-vendor, user-held record</td></tr>
+   <tr><td>AI platforms and OS vendors</td><td>Approval steps inside their own walls</td><td>Don't cover the other vendors the user also runs</td></tr>
+   <tr><td>Enterprise AI security</td><td>Guards company agents and data</td><td>Not for individuals</td></tr>
+   <tr class="us"><td>RAI</td><td>Signal + record, with the user, across every AI they use</td><td>Doesn't route requests, so no stake in where they go</td></tr>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="block" id="promises">
+ <div class="wrap">
+  <h2>What RAI will <em>never</em> do</h2>
+  <div class="promises">
+   <div class="promise"><h3>Decide for the user</h3><p>Signal, not verdict.</p></div>
+   <div class="promise"><h3>Paywall the basics</h3><p>The core check stays free.</p></div>
+   <div class="promise"><h3>Know the user</h3><p>No profile, no tracking.</p></div>
+   <div class="promise"><h3>Need an expert</h3><p>If it's hard to use, it's broken.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="block who" id="who">
+ <div class="wrap">
+  <h2>Who's behind this</h2>
+  <p>I'm Tim. I build companies in digital health and spend my days with AI agents doing real work. RAI started as the check I ran by hand before trusting what my agents read. Now it runs on its own.</p>
+  <p class="sig">Tim-Ole Pek · <a href="mailto:go@withrai.xyz?subject=RAI%20deck">go@withrai.xyz</a></p>
+ </div>
+</section>
+</main>
+
 <footer>
- <div class="footer-logo"><span>R</span>(AI)</div>
- <div class="footer-right">
- <span>RAI</span>
- <a href="/">withrai.xyz</a>
- <a href="mailto:go@withrai.xyz">go@withrai.xyz</a>
- <a href="#">Privacy</a>
+ <div class="wrap">
+  <div>
+   <a class="logo" href="/"><span>R</span>(AI)</a>
+   <p style="margin-top:8px;">© 2026 RAI · <a href="mailto:go@withrai.xyz">go@withrai.xyz</a></p>
+  </div>
+  <ul>
+   <li><a href="/">Product</a></li>
+   <li><a href="/check">Free check</a></li>
+   <li><a href="/ledger">Your record</a></li>
+  </ul>
  </div>
 </footer>
-
 <script>
-const cursor = document.getElementById('cursor');
-document.addEventListener('mousemove', e => { cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px'; });
-document.querySelectorAll('a, button, input').forEach(el => { el.addEventListener('mouseenter',()=>cursor.classList.add('large')); el.addEventListener('mouseleave',()=>cursor.classList.remove('large')); });
-window.addEventListener('scroll', () => { document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40); });
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>nav.classList.toggle('scrolled',window.scrollY>10),{passive:true});
 </script>
 </body>
 </html>
