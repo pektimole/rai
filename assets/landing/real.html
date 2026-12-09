@@ -126,6 +126,31 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
  </div>
 </div>
 
+<div class="proof" id="origin-label">
+ <div class="proof-header">
+ <div class="proof-h">Some photos carry an origin label.<br><em>RAI reads it for you.</em></div>
+ <p class="proof-sub">Cameras and editing apps can sign a photo with Content Credentials (C2PA). RAI shows what that label says, as a signal, never a verdict. Most photos carry no label yet, and that is normal.</p>
+ </div>
+ <div class="proof-cards" style="grid-template-columns:1fr 1fr;">
+ <div class="proof-card">
+ <div class="proof-tag">Signed, known signer</div>
+ <div class="proof-title">Signed by {name}. Not changed since.</div>
+ </div>
+ <div class="proof-card">
+ <div class="proof-tag">Signed, unknown signer</div>
+ <div class="proof-title">Has a signature, but we can't confirm who signed it.</div>
+ </div>
+ <div class="proof-card">
+ <div class="proof-tag">Changed after signing</div>
+ <div class="proof-title">Signed, then changed. Treat with care.</div>
+ </div>
+ <div class="proof-card">
+ <div class="proof-tag">No label</div>
+ <div class="proof-title">No origin label. That's normal for most photos and says nothing about real or fake.</div>
+ </div>
+ </div>
+</div>
+
 <div class="cta-section" id="cta">
  <div class="cta-inner">
  <div class="eyebrow" style="color:var(--accent);">Personal Ambient AI Security</div>
