@@ -1,0 +1,17 @@
+RAI
+Third-party notices
+
+------------------------------------------------------------------------
+Nod (n8n-io/nod), commit 16ae0b32
+Copyright 2026 n8n GmbH
+This product includes software developed at n8n GmbH (https://n8n.io/).
+Licensed under the Apache License, Version 2.0 (licenses/nod-LICENSE-Apache-2.0.txt).
+
+Used in: packages/core/consent-basis.ts
+Adapted from src/server/trust-basis.ts (TrustBasis citation grammar,
+deterministic evaluateTrustBasis check, rejection taxonomy).
+Modified by RAI (2026): model judgment removed (code disposes, model only
+proposes), owner-channel-only citations, target/amount/date must appear in
+the cited owner words, read never authorizes a write-effect action, bare
+confirmations need a scoped offer, additional typed rejections.
+------------------------------------------------------------------------

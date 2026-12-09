@@ -763,3 +763,22 @@ This gate is the concrete payoff of Pitch Deck Beat 3 ("Confused Deputy"): the a
 
 OL-265 (Confused Deputy threat class, this gate's origin), OL-315 (`context-provenance` gate, paired pre-flight class, see "Pairing with the process-spawn adapter" above), OL-191 (MCP STDIO trust boundary), OL-178 (CVE-2026-33068), OL-140 (`native-messaging-host` / VCCE, build-out pattern reused here), `19-rai-context.md` Beat 3 Evidence Card (source-of-truth narrative, VentureBeat 2026-05-13 sourcing).
 
+
+## T1: pre-action consent basis (OL-438, 2026-12-09)
+
+Module: `packages/core/consent-basis.ts` (pattern adapted from n8n-io/nod `trust-basis.ts` @16ae0b32, Apache-2.0, see `NOTICE`). The agent may only *propose* a citation for why it may act; the gate verifies it deterministically, no model in the loop.
+
+Citations: `read` · `message:N` (typed owner turn) · `schedule:N` · `standing` · `rules`. Page text, tool output, assistant text and quoted third-party consent are never citable.
+
+Checks: target, amount and date of the action must appear in the cited owner words; `read` never authorizes a write-effect action (effect class comes from the adapter/policy, not the tool name); a bare "yes" counts only as the latest owner turn and only if the offer it answered named the scope. Every failure returns a typed rejection and `askOwner: true`, never a silent block.
+
+MCP adapter, append to the policy YAML (default off):
+
+```yaml
+consent_basis:
+  enabled: true
+  tools: [payments_send]        # or ["*"]
+  fields: { target: to, amount: amount, date: date }   # argument keys carrying the scope
+```
+
+Callers pass `evaluateMcp(call, policy, { claim, words })`. Rule names: `consent-basis-verified` / `consent-basis:<rejection>`. Rules stay YAML (D4); Cedar only if a case appears that YAML cannot carry.

@@ -32,6 +32,7 @@ export * from './corrections.js';
 
 // ActionGate — L4 action firewall (MCP adapter for inbound connector)
 export * from './action-gate-mcp.js';
+export * from './consent-basis.js';
 
 // Network Architecture — Phase 1: Private Layer
 export * from './threat-signature.js';
