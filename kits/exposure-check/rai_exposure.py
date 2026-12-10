@@ -111,6 +111,11 @@ KNOWN_PORTS = {
     18789: "OpenClaw gateway",
 }
 NON_HTTP_PORTS = {22, 53, 3306, 5432, 6379, 27017}
+WEB_PORTS = {80, 443}
+# macOS / desktop system daemons: AirPlay receiver, Handoff, mDNS, VM DNS
+SYSTEM_PROCESSES = {"ControlCe": "AirPlay receiver (macOS)", "rapportd": "Handoff/Continuity (macOS)",
+                    "sharingd": "AirDrop/Sharing (macOS)", "mDNSRespo": "Bonjour (macOS)",
+                    "limactl": "Lima/Colima VM", "launchd": "macOS launchd"}
 
 
 def classify_addr(addr: str) -> str:
@@ -289,6 +294,11 @@ def listener_findings(listeners: list[Listener], do_probe: bool = True) -> list[
                 out.append(f)
         if l.scope == "local-only":
             continue
+        if l.process in SYSTEM_PROCESSES:
+            out.append(Finding("info", "listener", f"{SYSTEM_PROCESSES[l.process]} on port {l.port}",
+                               "System service, normal on a desktop. Only matters on untrusted Wi-Fi.",
+                               "Turn it off in system settings if you do not use it (e.g. AirPlay Receiver)."))
+            continue
         reach = {"all-interfaces": "every network this machine is on",
                  "private": f"the private network {l.addr}",
                  "public-ip": f"the public address {l.addr}"}.get(l.scope, l.addr)
@@ -303,7 +313,17 @@ def listener_findings(listeners: list[Listener], do_probe: bool = True) -> list[
                                f"Anyone who reaches port {l.port} can use your {l.http['ollama_models_open']} models and pull new ones.",
                                "Set OLLAMA_HOST=127.0.0.1 and restart Ollama, or put it behind an authenticated proxy."))
             continue
-        if status is not None and 200 <= status < 400 and l.scope in ("all-interfaces", "public-ip"):
+        if l.port in WEB_PORTS and l.scope in ("all-interfaces", "public-ip"):
+            out.append(Finding("info", "listener", f"Web server on port {l.port} reachable on {reach}",
+                               f"GET / returned {status}." if status else "Not checked over HTTP (likely HTTPS).",
+                               "Expected if you host a website here. Make sure every app behind it has its own login."))
+            continue
+        if status is not None and 300 <= status < 400 and l.scope in ("all-interfaces", "public-ip"):
+            out.append(Finding("low", "listener", f"{label} redirects on {reach}",
+                               f"GET / returned {status} (redirect). Follow it in a browser to see what is behind.",
+                               "If it leads to a login, fine. If not, bind it to 127.0.0.1."))
+            continue
+        if status is not None and 200 <= status < 300 and l.scope in ("all-interfaces", "public-ip"):
             out.append(Finding("medium", "listener", f"{label} answers without login on {reach}",
                                f"GET / returned {status}{(' (' + l.http['title'] + ')') if l.http.get('title') else ''}. A login page also counts here: check that it is meant to be reachable.",
                                "Bind it to 127.0.0.1 and reach it through a tunnel or reverse proxy with authentication (e.g. Tailscale, Cloudflare Access)."))
@@ -419,7 +439,7 @@ def scan_text(text: str) -> list[tuple[int, str, str]]:
 
 
 def scan_paths(roots: list[str], max_files: int = 5000, max_bytes: int = 1_000_000) -> list[Finding]:
-    out, counted, agent_files = [], 0, []
+    out, counted, agent_files, env_ok = [], 0, [], []
     by_label: dict[str, list[str]] = {}
     for root in roots:
         root_path = Path(os.path.expanduser(root))
@@ -443,7 +463,11 @@ def scan_paths(roots: list[str], max_files: int = 5000, max_bytes: int = 1_000_0
                     text = p.read_text("utf-8", "ignore")
                 except OSError:
                     continue
+                private_env = (fn == ".env" or fn.endswith(".env")) and (p.stat().st_mode & 0o077) == 0
                 for line, label, shown in scan_text(text):
+                    if private_env and not label.startswith("plain-HTTP"):
+                        env_ok.append(f"{p}:{line} {shown}")
+                        continue
                     by_label.setdefault(label, []).append(f"{p}:{line} {shown}")
     for label, where in sorted(by_label.items()):
         sev = "low" if label.startswith("plain-HTTP") else "medium"
@@ -451,6 +475,10 @@ def scan_paths(roots: list[str], max_files: int = 5000, max_bytes: int = 1_000_0
                            "; ".join(where[:5]) + (" …" if len(where) > 5 else ""),
                            "Rotate any real secret, then move it to an env file outside the folder or a password manager. Git history keeps old values."
                            if sev == "medium" else "Use HTTPS through a tunnel or proxy instead of plain HTTP to a raw IP."))
+    if env_ok:
+        out.append(Finding("info", "files", f"{len(env_ok)} secret(s) in owner-only env files",
+                           "; ".join(env_ok[:5]),
+                           "That is the right place. Keep these files out of git and synced folders."))
     if agent_files:
         out.append(Finding("info", "agent files", f"{len(agent_files)} agent instruction file(s) in the scanned folder",
                            ", ".join(agent_files[:5]),
@@ -466,7 +494,13 @@ def run(scan: list[str] | None, do_probe: bool = True) -> dict:
     findings = listener_findings(listeners, do_probe) + docker_findings() + mcp_config_findings()
     if scan:
         findings += scan_paths(scan)
-    findings.sort(key=lambda f: SEVERITY_ORDER.get(f.severity, 9))
+    seen, unique = set(), []
+    for f in findings:
+        key = (f.severity, f.title)
+        if key not in seen:
+            seen.add(key)
+            unique.append(f)
+    findings = sorted(unique, key=lambda f: SEVERITY_ORDER.get(f.severity, 9))
     return {
         "tool": "rai-exposure-check", "version": VERSION, "cve_table": KNOWN_CVE_TABLE_DATE,
         "host": socket.gethostname(),

@@ -148,5 +148,35 @@ class Findings(unittest.TestCase):
         self.assertEqual([f.area for f in fs], ["outdated app"])
 
 
+class NoiseControl(unittest.TestCase):
+    def _run(self, listeners):
+        orig = rx.probe
+        rx.probe = lambda _l: _l.http
+        try:
+            return rx.listener_findings(listeners)
+        finally:
+            rx.probe = orig
+
+    def test_macos_system_is_info(self):
+        fs = self._run([rx.Listener(addr="*", port=7000, process="ControlCe", scope="all-interfaces", http={"status": 403})])
+        self.assertEqual(fs[0].severity, "info")
+
+    def test_redirect_and_web_ports(self):
+        fs = self._run([rx.Listener(addr="0.0.0.0", port=80, scope="all-interfaces", http={"status": 308}),
+                        rx.Listener(addr="0.0.0.0", port=9000, scope="all-interfaces", http={"status": 302})])
+        self.assertEqual([f.severity for f in fs], ["info", "low"])
+
+    def test_private_env_is_info(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            e = Path(d, "svc.env"); e.write_text("OPENAI_API_KEY=sk-proj-" + "A" * 40 + "\n"); os.chmod(e, 0o600)
+            w = Path(d, "world.env"); w.write_text("OPENAI_API_KEY=sk-proj-" + "B" * 40 + "\n"); os.chmod(w, 0o644)
+            fs = rx.scan_paths([d])
+            sev = {f.severity for f in fs if "OpenAI" in f.title}
+            self.assertEqual(sev, {"medium"})
+            self.assertTrue(any(f.severity == "info" and "owner-only" in f.title for f in fs))
+            self.assertIn("world.env", json.dumps([f.__dict__ for f in fs if f.severity == "medium"]))
+
+
 if __name__ == "__main__":
     unittest.main()
