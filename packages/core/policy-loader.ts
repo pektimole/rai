@@ -10,7 +10,7 @@
 
 import * as fs from 'fs';
 import * as yaml from 'js-yaml';
-import { type FsGitPolicy, type SourceGroup } from './action-gate';
+import { type FsGitPolicy, type SourceGroup } from './action-gate.js';
 
 // ---------------------------------------------------------------------------
 // YAML schema types (what the file looks like on disk)

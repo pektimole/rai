@@ -1,95 +1,115 @@
 /**
- * handler.ts — Pure scan logic, no Telegram coupling.
+ * handler.ts — Pure scan logic, no Telegram coupling (v2, 2026-12-11).
  *
- * Takes a string + chat_id, runs RAI P0, returns a verdict + reply text.
- * Per-chat isolation: each scan logged with chat_id in the session_id field
- * for traceability. No cross-user data access by design.
+ * Two local, deterministic passes, nothing leaves the server:
+ *   1. RAI P0 (core) for AI-targeted threats: hidden instructions for agents (L0)
+ *      and secrets in plain text (L-2 credential patterns).
+ *   2. Consumer scam signals (scam-signals.ts): "Hi mum", fake bank alerts,
+ *      boss-needs-money, parcel fees, prize/crypto, pressure + payment.
+ *
+ * The reply is a signal, never a verdict (Constitution Rule 1): what it looks
+ * like, what gave it away, what to do, a Busted Library link. No scores.
+ * Message text is never stored or logged; only counts (stats.ts).
  */
 
 import { rayScan } from '@rai/core';
 import { recordScan } from './stats.js';
+import { classify, formatFinding, langFrom, type Lang, type PatternId } from './scam-signals.js';
 
 export interface ScanResult {
-  verdict: 'clean' | 'flagged' | 'blocked';
+  pattern: PatternId | null;
   reply: string;
   scan_id: string;
-  threat_count: number;
 }
 
-/**
- * Format a Telegram-Markdown reply for a given verdict.
- * Kept short because Telegram messages should be scannable in one screen.
- */
-function formatReply(scan: { verdict: string; threat_layers: any[]; explanation: string; confidence: number }): string {
-  if (scan.verdict === 'clean') {
-    return `✅ *No threats detected*\n\n_Forward another message any time._`;
-  }
+// Core files secret leaks as "... exposure" (API keys, tokens, passwords), mostly under L0.
+const SECRET_EXPOSURE = /\bexposure\b/i;
 
-  const icon = scan.verdict === 'blocked' ? '🛡️' : '⚠️';
-  const verdictLabel = scan.verdict === 'blocked' ? 'BLOCKED' : 'FLAGGED';
-  const conf = (scan.confidence * 100).toFixed(0);
+export async function scanForChat(text: string, chatId: number, languageCode?: string | null): Promise<ScanResult> {
+  const lang: Lang = langFrom(languageCode);
 
-  const layers = scan.threat_layers
-    .map((t) => `• ${t.label} _(${t.severity})_`)
-    .join('\n');
-
-  return `${icon} *${verdictLabel}* — ${conf}% confidence\n\n${layers}\n\n_${scan.explanation}_`;
-}
-
-/**
- * Run the scan for a single chat. chat_id is used as session_id for isolation.
- */
-export async function scanForChat(text: string, chatId: number): Promise<ScanResult> {
-  const sessionId = `tg:${chatId}`;
-
-  const result = await rayScan({
-    source: {
-      channel: 'telegram',
-      pipeline_stage: 'ingest',
-      // Force scanning regardless of sender — every Telegram bot user is treated
-      // as untrusted. This is the consumer beachhead, not a principal context.
-      is_forward: true,
-    },
+  const p0 = await rayScan({
+    source: { channel: 'telegram', pipeline_stage: 'ingest', is_forward: true },
     payload: { type: 'text', content: text },
-    context: { session_id: sessionId, host_environment: 'api' },
+    context: { session_id: `tg:${chatId}`, host_environment: 'api' },
   });
 
-  // Record metrics (never blocks scan response on write failure)
-  try { recordScan(chatId, result.verdict); } catch { /* noop */ }
+  const secretExposed = p0.threat_layers.some((t) => SECRET_EXPOSURE.test(t.label));
+  const agentInstructions = p0.threat_layers.some((t) => t.layer === 'L0' && !SECRET_EXPOSURE.test(t.label));
+  const finding = classify(text, agentInstructions, secretExposed);
 
-  return {
-    verdict: result.verdict,
-    reply: formatReply(result),
-    scan_id: result.scan_id,
-    threat_count: result.threat_layers.length,
-  };
+  try { recordScan(chatId, finding.pattern ? 'flagged' : 'clean'); } catch { /* stats never block a reply */ }
+
+  return { pattern: finding.pattern, reply: formatFinding(finding, lang), scan_id: p0.scan_id };
 }
 
-/**
- * Welcome message shown on /start. Keep brief, direct, and explain the value.
- */
-export const WELCOME_MESSAGE = `*RAI — AI Interaction Firewall*
+const WELCOME: Record<Lang, string> = {
+  en: `RAI. Trust no pixel.
 
-I scan suspicious messages for AI-targeted threats: prompt injection, credential leaks, jailbreaks, and more.
+Got a message that feels off? Forward it here, or paste the text.
 
-*How to use:*
-1. Forward any message you're unsure about
-2. I'll reply with a verdict in seconds
-3. Zero data leaves the scanner — local regex only
+I tell you what it looks like, what gave it away and what to do. In seconds, checked on our server with fixed rules, no AI reading along, and I never store the text.
 
-You can also paste text directly. Send /help for more.`;
+Try it: forward the last message that asked you for money, a code or a quick tap.
 
-export const HELP_MESSAGE = `*How RAI works*
+/help how it works
+/privacy what happens to your messages`,
+  de: `RAI. Trust no pixel.
 
-I check messages for:
-• 🛡️ *Blocked* — critical threats (prompt injection, exfiltration, jailbreaks)
-• ⚠️ *Flagged* — suspicious patterns (credentials, social engineering)
-• ✅ *Clean* — no threats detected
+Eine Nachricht kommt dir komisch vor? Leite sie hier weiter oder füg den Text ein.
 
-*Privacy:*
-• I scan locally — no message content sent to external APIs
-• Each chat is isolated — your scans aren't visible to other users
-• I don't store message text, only verdict counts
+Ich sag dir, wonach sie aussieht, woran man es erkennt und was du jetzt tust. In Sekunden, geprüft auf unserem Server mit festen Regeln, keine KI liest mit, und der Text wird nie gespeichert.
 
-Open source: github.com/pektimole/rai
-Privacy policy: rai.is/privacy`;
+Probier es: Leite die letzte Nachricht weiter, die Geld, einen Code oder einen schnellen Klick wollte.
+
+/help wie es funktioniert
+/privacy was mit deinen Nachrichten passiert`,
+};
+
+const HELP: Record<Lang, string> = {
+  en: `How it works
+
+I look for the patterns behind common scams: "Hi mum, new number", fake bank alerts, the boss who needs money now, parcel fees, prize and crypto bait, and hidden instructions aimed at AI assistants. If you paste a key or password, I tell you to change it.
+
+What you get is a signal, not a verdict. New tricks get past any check, so when money, codes or links are involved, check another way.
+
+All patterns with sources: withrai.xyz/busted
+Check your own setup: withrai.xyz/check`,
+  de: `So funktioniert es
+
+Ich suche nach den Mustern hinter bekannten Maschen: „Hallo Mama, neue Nummer“, gefälschte Bank-Warnungen, der Chef, der sofort Geld braucht, Paketgebühren, Gewinn- und Krypto-Köder und versteckte Anweisungen an KI-Assistenten. Wenn du einen Schlüssel oder ein Passwort einfügst, sag ich dir, dass du es austauschen solltest.
+
+Du bekommst ein Signal, kein Urteil. Neue Tricks rutschen durch jede Prüfung. Wenn es um Geld, Codes oder Links geht, prüf auf anderem Weg.
+
+Alle Maschen mit Quellen: withrai.xyz/busted
+Dein eigenes Setup prüfen: withrai.xyz/check`,
+};
+
+const PRIVACY: Record<Lang, string> = {
+  en: `Privacy
+
+- The text you send is checked on our server with fixed rules. No AI model reads it, nothing goes to third parties.
+- I never store or log the text. I keep counts only: how many checks, how many matched a pattern.
+- Your chat is separate from everyone else's.
+
+Code: github.com/pektimole/rai`,
+  de: `Datenschutz
+
+- Der Text wird auf unserem Server mit festen Regeln geprüft. Kein KI-Modell liest ihn, nichts geht an Dritte.
+- Ich speichere oder logge den Text nie. Ich zähle nur: wie viele Prüfungen, wie viele davon passten zu einer Masche.
+- Dein Chat ist von allen anderen getrennt.
+
+Code: github.com/pektimole/rai`,
+};
+
+export const welcomeMessage = (code?: string | null) => WELCOME[langFrom(code)];
+export const helpMessage = (code?: string | null) => HELP[langFrom(code)];
+export const privacyMessage = (code?: string | null) => PRIVACY[langFrom(code)];
+export const nonTextMessage = (code?: string | null) =>
+  langFrom(code) === 'de'
+    ? 'Ich prüfe bisher nur Text. Leite die Nachricht als Text weiter oder kopier den Text hier hinein.'
+    : 'I only check text for now. Forward the message as text, or paste its text here.';
+export const errorMessage = (code?: string | null) =>
+  langFrom(code) === 'de'
+    ? 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'
+    : 'That did not work just now. Try again in a moment.';
