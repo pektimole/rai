@@ -7,8 +7,9 @@ Runs on the VPS as a systemd user service, built from a git checkout (no copied 
 git clone https://github.com/pektimole/rai.git ~/rai-src
 # update
 cd ~/rai-src && git fetch origin && git checkout <branch-or-main> && git pull --ff-only
-npm ci --workspace packages/core --workspace packages/telegram-bot --include-workspace-root
-npm run build --workspace packages/core && npm run build --workspace packages/telegram-bot
+npm ci --workspace packages/p2-agent --workspace packages/core --workspace packages/telegram-bot --include-workspace-root
+for w in p2-agent core telegram-bot; do npm run build --workspace packages/$w; done
+npm run check:esm --workspace packages/core   # must print "esm ok" (node ESM needs .js import suffixes)
 systemctl --user restart rai-telegram-bot
 journalctl --user -u rai-telegram-bot -n 20
 ```

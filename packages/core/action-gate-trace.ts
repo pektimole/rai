@@ -9,8 +9,8 @@
  * Spec: docs/28-rai-actiongate-spec.md. Origin: OL-648.
  */
 
-import { evaluateShell, type ShellPolicy, type ShellAction } from './action-gate-shell';
-import { evaluateHttp, type HttpPolicy, type HttpAction } from './action-gate-http';
+import { evaluateShell, type ShellPolicy, type ShellAction } from './action-gate-shell.js';
+import { evaluateHttp, type HttpPolicy, type HttpAction } from './action-gate-http.js';
 
 export type GateEvent = ShellAction | HttpAction;
 
