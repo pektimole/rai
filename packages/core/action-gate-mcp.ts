@@ -8,6 +8,14 @@
  * Used by the MCP proxy server (mcp-proxy.ts) to gate all tool calls.
  */
 
+import {
+  evaluateConsentBasis,
+  type ConsentClaim,
+  type ConsentResult,
+  type ConsentWords,
+  type ProposedAction,
+} from './consent-basis.js';
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -18,6 +26,29 @@ export interface McpVerdict {
   decision: McpDecision;
   rule: string;
   reason: string;
+  /**
+   * OL-438 T1: true when the call was held because its consent basis did not
+   * verify. The caller should ask the owner, never drop the call silently
+   * (Constitution Rules 1 + 2).
+   */
+  askOwner?: boolean;
+  /** OL-438 T1: the consent check result, when the consent gate ran. */
+  consent?: ConsentResult;
+}
+
+/** OL-438 T1: what the agent attaches to a call that needs a consent basis. */
+export interface McpConsentInput {
+  claim?: ConsentClaim;
+  words: ConsentWords;
+}
+
+/** OL-438 T1 policy section. Default off. */
+export interface McpConsentPolicy {
+  enabled: boolean;
+  /** Write-effect tools that need a consent basis. "*" = every tool on this server. */
+  tools: Set<string>;
+  /** Argument keys that carry the action's scope, checked against the owner's words. */
+  fields: { target?: string; amount?: string; date?: string };
 }
 
 export interface McpToolCall {
@@ -66,6 +97,37 @@ export interface McpPolicy {
    * default -- opt in per-server, do not guess).
    */
   networkTools?: Set<string>;
+  /** OL-438 T1: pre-action consent basis. Absent or enabled:false = gate unchanged. */
+  consentBasis?: McpConsentPolicy;
+}
+
+/** True if this tool call needs a verified consent basis under the policy. */
+export function needsConsentBasis(toolName: string, policy: McpPolicy): boolean {
+  const c = policy.consentBasis;
+  if (!c || !c.enabled) return false;
+  return c.tools.has('*') || c.tools.has(toolName);
+}
+
+function scalarArg(args: Record<string, unknown>, key: string | undefined): string | number | undefined {
+  if (!key) return undefined;
+  const v = args[key];
+  return typeof v === 'string' || typeof v === 'number' ? v : undefined;
+}
+
+/** Build the consent action from the call. Effect class is policy-assigned: listed tools are writes. */
+export function consentActionFromCall(call: McpToolCall, policy: McpPolicy): ProposedAction {
+  const fields = policy.consentBasis?.fields ?? {};
+  const target = scalarArg(call.arguments, fields.target);
+  const amount = scalarArg(call.arguments, fields.amount);
+  const date = scalarArg(call.arguments, fields.date);
+  return {
+    name: call.toolName,
+    effect: needsConsentBasis(call.toolName, policy) ? 'write' : 'read',
+    ...(target !== undefined ? { target: String(target) } : {}),
+    ...(amount !== undefined ? { amount } : {}),
+    ...(date !== undefined ? { date: String(date) } : {}),
+    arguments: call.arguments,
+  };
 }
 
 /**
@@ -85,6 +147,7 @@ export function isNetworkEnabledTool(toolName: string, policy: McpPolicy): boole
 export function evaluateMcp(
   call: McpToolCall,
   policy: McpPolicy,
+  consent?: McpConsentInput,
 ): McpVerdict {
   // 1. Blocked tools (first deny wins)
   if (policy.blockedTools.has(call.toolName)) {
@@ -119,6 +182,27 @@ export function evaluateMcp(
     };
   }
 
+  // 4. OL-438 T1: write-effect tools need a verified consent basis (default off).
+  if (needsConsentBasis(call.toolName, policy)) {
+    const action = consentActionFromCall(call, policy);
+    const result = evaluateConsentBasis(consent?.claim, action, consent?.words ?? {});
+    if (!result.ok) {
+      return {
+        decision: 'deny',
+        rule: `consent-basis:${result.reason}`,
+        reason: `${result.detail}; ask the owner`,
+        askOwner: true,
+        consent: result,
+      };
+    }
+    return {
+      decision: 'allow',
+      rule: 'consent-basis-verified',
+      reason: `tool call permitted by policy; consent basis ${result.basis.kind}`,
+      consent: result,
+    };
+  }
+
   return {
     decision: 'allow',
     rule: 'all-checks-passed',
@@ -143,6 +227,12 @@ export interface McpPolicyYaml {
   result_scan?: { enabled?: boolean };
   /** P1-lite tiering. See McpPolicy.networkTools. */
   network_tools?: string[];
+  /** OL-438 T1 pre-action consent basis. Default off. */
+  consent_basis?: {
+    enabled?: boolean;
+    tools?: string[];
+    fields?: { target?: string; amount?: string; date?: string };
+  };
 }
 
 export function loadMcpPolicy(doc: McpPolicyYaml): McpPolicy {
@@ -171,5 +261,14 @@ export function loadMcpPolicy(doc: McpPolicyYaml): McpPolicy {
     blockedArgPatterns,
     resultScan: { enabled: doc.result_scan?.enabled ?? true },
     networkTools: new Set(doc.network_tools ?? []),
+    ...(doc.consent_basis
+      ? {
+          consentBasis: {
+            enabled: doc.consent_basis.enabled ?? false,
+            tools: new Set(doc.consent_basis.tools ?? []),
+            fields: { ...(doc.consent_basis.fields ?? {}) },
+          },
+        }
+      : {}),
   };
 }
