@@ -1,0 +1,20 @@
+# RAI
+
+> Personal ambient AI security. RAI reads what reaches you and your AI first (messages, pages, files, agent actions) and shows signals, not verdicts. Free at the core; the company keeps nothing about the user.
+
+Every page on this site is served the same to people and to machines. Library pages have a markdown twin at the same path with .md.
+
+## Busted Library
+
+- [Fake bank: "account locked, verify within 1 hour"](https://withrai.xyz/busted/fake-bank-verify-1h.md): Urgency, a link that is not your bank, a sender you do not know.
+- [Your boss, asking for money by voice note](https://withrai.xyz/busted/boss-voice-note.md): New channel, secrecy, money outside the normal process.
+- ["Hi Mum, this is my new number"](https://withrai.xyz/busted/hi-mum-new-number.md): A new number, a sudden money need, a reason you cannot call.
+- [Hidden instructions on a page your agent reads](https://withrai.xyz/busted/hidden-instructions-for-agents.md): Text written for your AI, not for you. Often invisible on screen.
+- [Backdoored AI gateway package: LiteLLM 1.107.0](https://withrai.xyz/busted/litellm-1-107-backdoor.md): A trusted package, a bad release window. Check your pinned version.
+
+## Product
+
+- [Home](https://withrai.xyz/): what RAI does, free tier, early access
+- [Agent check](https://withrai.xyz/check): 9 checks, about 5 minutes, runs in the browser
+- [Own your AI, safely](https://withrai.xyz/own) and [guide](https://withrai.xyz/guide): run your own AI with an intake check
+- [Open Library](https://withrai.xyz/open): open-source tools RAI reviewed

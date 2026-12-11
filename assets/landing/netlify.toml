@@ -1,3 +1,10 @@
+# Build skip (2026-12-10): deploy only when something under this base directory
+# (assets/landing) changed. Commits that touch only packages/, docs/ or queue.md
+# no longer trigger a production deploy (Netlify credits: 15 per production deploy).
+# Other build settings stay as configured in the Netlify UI.
+[build]
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF ."
+
 [[redirects]]
   from = "/real"
   to = "/"
@@ -106,3 +113,18 @@
   from = "/key"
   to = "/key.html"
   status = 200
+
+[[redirects]]
+  from = "/busted/:slug"
+  to = "/busted/:slug.html"
+  status = 200
+
+[[headers]]
+  for = "/*.md"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
