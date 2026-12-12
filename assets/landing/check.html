@@ -1,107 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your bank says your AI agent is you: 9 checks, 5 minutes | RAI</title>
+<meta name="description" content="A free 9-point check of what your AI agents can reach: bank access, payment rights, proof of revocation, hidden instructions. Runs in your browser.">
+<meta property="og:title" content="Your bank says your AI agent is you: 9 checks, 5 minutes | RAI">
+<meta property="og:description" content="A free 9-point check of what your AI agents can reach: bank access, payment rights, proof of revocation, hidden instructions. Runs in your browser.">
 <meta property="og:image" content="https://withrai.xyz/og.png">
-<meta property="og:title" content="Your bank says your AI agent is you. Check what it can reach.">
-<meta property="og:description" content="9 checks, about 5 minutes, runs in your browser. Free, from RAI.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="US banks now treat what your AI agent does as done by you. 9 checks to see what your agents can reach. Runs in your browser.">
-<title>RAI check: what can your AI agent reach?</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#e8ff00;--warn:#f2b36b;}
-html,body{background:var(--bg);}
-body{color:var(--text);font-family:'DM Mono',monospace;font-size:14px;line-height:1.6;overflow-x:hidden;}
-a{color:var(--accent);}
-nav{display:flex;align-items:center;justify-content:space-between;padding:24px 48px;border-bottom:1px solid var(--border);}
-.nav-logo{font-size:16px;text-decoration:none;color:var(--text);}
-.nav-logo span{color:var(--accent);}
-.wrap{max-width:720px;padding:72px 48px;}
-.eyebrow{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:24px;}
-h1{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(36px,6vw,64px);line-height:1.05;letter-spacing:-1px;margin-bottom:28px;}
-h1 em{font-style:italic;color:var(--accent);}
-.lede{color:var(--muted);font-size:15px;line-height:1.7;margin-bottom:16px;}
-.lede b{color:var(--text);font-weight:400;}
-.src{font-size:11px;color:var(--muted);margin-bottom:48px;}
-.item{border-top:1px solid var(--border);padding:24px 0;}
-.item:last-of-type{border-bottom:1px solid var(--border);}
-.q{display:flex;gap:14px;align-items:flex-start;}
-.n{color:var(--muted);font-size:11px;padding-top:3px;min-width:22px;}
-.qt{font-family:'Fraunces',serif;font-size:20px;line-height:1.3;flex:1;}
-.why{color:var(--muted);font-size:13px;margin:10px 0 0 36px;}
-.how{font-size:12px;margin:8px 0 0 36px;color:var(--text);opacity:.85;}
-.btns{display:flex;gap:8px;margin:14px 0 0 36px;flex-wrap:wrap;}
-.btns button{background:transparent;color:var(--text);border:1px solid var(--border);padding:8px 14px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;}
-.btns button.on.yes{border-color:var(--accent);color:var(--accent);}
-.btns button.on.no{border-color:var(--warn);color:var(--warn);}
-.btns button.on.na{border-color:var(--muted);color:var(--muted);}
-.result{margin-top:48px;border:1px solid var(--border);padding:28px;}
-.score{font-family:'Fraunces',serif;font-size:40px;line-height:1;margin-bottom:8px;}
-.score span{color:var(--accent);}
-.todo{margin:18px 0;font-size:13px;}
-.todo li{margin:0 0 8px 18px;color:var(--warn);}
-.todo li span{color:var(--text);}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
-.cta{background:var(--accent);color:#080808;border:none;padding:12px 20px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none;}
-.ghost{background:transparent;color:var(--text);border:1px solid var(--border);padding:12px 20px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;}
-form{margin-top:28px;border-top:1px solid var(--border);padding-top:24px;}
-form p{font-size:13px;color:var(--muted);margin-bottom:12px;}
-form input[type=email]{width:100%;max-width:360px;background:var(--bg);border:1px solid var(--border);padding:12px 14px;font-family:'DM Mono',monospace;font-size:13px;color:var(--text);margin-bottom:10px;}
-.ok{display:none;color:var(--accent);font-size:12px;margin-top:10px;}
-.err{display:none;color:var(--warn);font-size:12px;margin-top:10px;}
-.next{margin-top:56px;font-size:13px;color:var(--muted);}
-.next a{margin-right:20px;}
-footer{padding:32px 48px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}
-footer a{color:var(--muted);text-decoration:none;margin-left:16px;}
-@media(max-width:700px){nav,footer{padding:20px 24px;}.wrap{padding:48px 24px;}.why,.how,.btns{margin-left:0;}}
-</style>
-</head>
-<body>
-<nav><a href="/" class="nav-logo"><span>R</span>(AI)</a><a href="/ledger" style="font-size:12px;">Keep your own record</a></nav>
-<main class="wrap">
- <div class="eyebrow">Free check · runs in your browser</div>
- <h1>Your bank says your AI agent is you. <em>Check what it can reach.</em></h1>
- <p class="lede">Since November, several big US banks treat what a third-party AI agent does in your account as done by you. Citi says that holds even if the agent leaks your login or ignores your instructions. Wells Fargo's new terms, live since 24 November, also ask you to keep proof of when you switched an agent off.</p>
- <p class="lede">And your agent reads more than you do. Web pages, emails and files can carry text you never see, written for the agent, not for you. Tools that plant such notes are now public. Check 9 covers that.</p>
- <p class="lede"><b>9 checks, about 5 minutes.</b> Your answers stay in this browser. Nothing is sent unless you choose to count your score at the end.</p>
- <p class="src">Sources: <a href="https://techcrunch.com/2026/11/18/more-banks-says-customers-using-ai-agents-are-on-their-own-even-if-they-get-hacked/" rel="noopener">TechCrunch, 18 Nov 2026</a> · <a href="https://www.americanbanker.com/news/wells-fargo-wants-customers-to-prove-theyve-revoked-ai-agents" rel="noopener">American Banker on Wells Fargo</a>. Not legal advice: read your own bank's terms.</p>
-
- <div id="list"></div>
-
- <div class="result" id="result">
-  <div class="score">Score <span id="sc">0</span> / <span id="tot">9</span></div>
-  <div style="font-size:12px;color:var(--muted);" id="state">Answer the checks above.</div>
-  <ul class="todo" id="todo"></ul>
-  <div class="row">
-   <button class="cta" id="copy">Copy my list</button>
-   <button class="ghost" id="dl">Download as text</button>
-  </div>
-  <div class="ok" id="copied">Copied.</div>
-  <form name="bank-check" id="countForm" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-   <input type="hidden" name="form-name" value="bank-check">
-   <input type="hidden" name="score" id="fScore" value="">
-   <input type="hidden" name="open_items" id="fOpen" value="">
-   <p style="display:none;"><label>Leave empty <input name="bot-field"></label></p>
-   <p>Optional: count your score so we see how people do. Only the score and which checks are open are sent, no other answers. Add an email if you want one note when this list changes.</p>
-   <label for="cEmail" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Email address</label>
-   <input id="cEmail" type="email" name="email" placeholder="you@example.com (optional)">
-   <div class="row" style="margin-top:0;"><button class="ghost" type="submit">Count my score</button></div>
-   <div class="ok" id="cOk">Counted. Thank you.</div>
-   <div class="err" id="cErr">That did not go through. Try again in a minute.</div>
-   <div class="err" id="cNone">Answer at least one check first.</div>
-  </form>
- </div>
-
- <div class="next">Next: <a href="/ledger">Keep your own record of what your AI did</a><a href="/guide">Run your own AI, the guide</a></div>
-</main>
-<footer><span><span style="color:var(--accent);">R</span>(AI)</span><span><a href="/">withrai.xyz</a><a href="mailto:go@withrai.xyz">go@withrai.xyz</a></span></footer>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RAI">
+<link rel="canonical" href="https://withrai.xyz/check">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/rai.css">
 <script>
+(function(){var d=document.documentElement;try{var t=localStorage.getItem('rai-theme');if(t)d.setAttribute('data-theme',t)}catch(e){}
+window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('rai-theme',n)}catch(e){}};})();
+</script>
+</head>
+<body><header class="wrap nav">
+<a class="brand" href="/" aria-label="RAI home"><pre class="av" aria-hidden="true">╭─────╮
+│ ◉ ◉ │
+╰─(R)─╯</pre><span class="ant" style="font-size:26px">RAI</span></a>
+<nav class="links" aria-label="Main"><a class="keep" href="/busted/">busted library</a><a href="/check"><b>check</b></a><a href="/guide">own your AI</a><a href="/open">open library</a></nav>
+<div style="display:flex;gap:12px;align-items:center"><button class="theme" type="button" onclick="raiTheme()" aria-label="Switch light or dark">◐</button><a class="btn" style="font-size:18px" href="https://t.me/RAISecuritybot">Text RAI ›</a></div>
+</header>
+<main class="wrap doc" style="padding-bottom:80px">
+<section class="two" style="padding:40px 0 48px;align-items:flex-end">
+<div class="main"><div class="lab" style="margin-bottom:14px">free check · runs in your browser</div><h1 class="ant" style="margin:0;font-size:clamp(64px,9.6vw,150px);line-height:.9">Your bank says<br>your agent<br>is you.</h1></div>
+<div class="side"><p style="margin:0 0 16px;color:var(--sub);font-size:19px">Since November, several big US banks treat what a third-party AI agent does in your account as done by you. Citi says that holds even if the agent leaks your login or ignores your instructions. Wells Fargo also asks you to keep proof of when you switched an agent off.</p></div>
+</section>
+<section class="answer" style="margin-bottom:28px">And your agent reads more than you do. Web pages, emails and files can carry text you never see, written for the agent, not for you. Check 9 covers that.</section>
+<p class="mono" style="font-size:14px;color:var(--mute);margin:0 0 6px"><b style="color:var(--fg)">9 checks, about 5 minutes.</b> Your answers stay in this browser. Nothing is sent unless you choose to count your score at the end.</p>
+<p class="mono" style="font-size:13px;color:var(--mute);margin:0 0 28px">Sources: <a href="https://techcrunch.com/2026/11/18/more-banks-says-customers-using-ai-agents-are-on-their-own-even-if-they-get-hacked/" rel="noopener">TechCrunch, 18 Nov 2026</a> · <a href="https://www.americanbanker.com/news/wells-fargo-wants-customers-to-prove-theyve-revoked-ai-agents" rel="noopener">American Banker on Wells Fargo</a>. Not legal advice: read your own bank's terms.</p>
+<div id="list" class="checks"></div>
+<section id="result" class="card" style="margin-top:32px">
+<div class="ant" style="font-size:clamp(40px,5vw,64px);line-height:1">Score <span id="sc">0</span> / <span id="tot">9</span></div>
+<div id="state" class="mono" style="font-size:14px;color:var(--mute);margin:8px 0">Answer the checks above.</div>
+<ul id="todo" class="todo"></ul>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button id="copy" class="btn" type="button" style="font-size:18px;border:0;cursor:pointer">Copy my list</button><button id="dl" class="btn btn-acid" type="button" style="font-size:18px;border:0;cursor:pointer">Download as text</button></div>
+<div id="copied" class="mono" style="display:none;font-size:13px">Copied.</div>
+<form name="bank-check" id="countForm" method="POST" data-netlify="true" netlify-honeypot="bot-field" style="margin-top:18px;border-top:1px solid var(--line);padding-top:18px">
+<input type="hidden" name="form-name" value="bank-check"><input type="hidden" name="score" id="fScore" value=""><input type="hidden" name="open_items" id="fOpen" value="">
+<p class="vh"><label>Leave empty <input name="bot-field"></label></p>
+<p style="margin:0 0 10px;color:var(--sub);font-size:15px">Optional: count your score so we see how people do. Only the score and which checks are open are sent, no other answers. Add an email if you want one note when this list changes.</p>
+<label class="vh" for="cEmail">Email address</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="cEmail" type="email" name="email" placeholder="you@example.com (optional)" class="field"><button class="btn" type="submit" style="font-size:18px;border:0;cursor:pointer">Count my score</button></div>
+<div id="cOk" class="mono" style="display:none;font-size:13px;margin-top:8px">Counted. Thank you.</div>
+<div id="cErr" class="mono" style="display:none;font-size:13px;margin-top:8px">That did not go through. Try again in a minute.</div>
+<div id="cNone" class="mono" style="display:none;font-size:13px;margin-top:8px">Answer at least one check first.</div>
+</form></section>
+<section style="margin-top:48px"><div class="lab">next</div>
+<div class="grid3" style="margin-top:14px">
+<a class="pat" href="https://t.me/RAISecuritybot"><div class="row"><span>telegram</span><span>free</span></div><h3>Forward a message that feels off</h3><p>RAI tells you what it looks like, what gave it away and what to do.</p><span class="go">text RAI ›</span></a>
+<a class="pat" href="https://github.com/pektimole/rai/tree/main/kits/exposure-check"><div class="row"><span>your machine</span><span>open source</span></div><h3>Run the full check on your computer</h3><p>Which of your services are reachable from outside, and where tokens sit in plain text. Read-only.</p><span class="go">exposure kit ›</span></a>
+<a class="pat" href="/busted/"><div class="row"><span>library</span><span>weekly</span></div><h3>See the moves, with sources</h3><p>Every pattern in plain words, three steps, primary sources.</p><span class="go">busted library ›</span></a>
+</div></section>
+</main>
+<footer class="wrap foot">
+<div style="display:flex;gap:12px;align-items:center"><pre class="av" aria-hidden="true" style="font-size:7px">╭─────╮
+│ ◉ ◉ │
+╰─(R)─╯</pre><span>withrai.xyz · go@withrai.xyz · <a href="/llms.txt">/llms.txt</a></span></div>
+<nav aria-label="Footer"><a href="/busted/">busted</a><a href="/check">check</a><a href="/guide">own your AI</a><a href="/open">open</a></nav>
+</footer><script>
 const C=[
  {q:"You know every AI agent that can get into a bank, card or shop account in your name.",why:"You can't switch off what you forgot you connected.",how:"Look at: browser extensions, ChatGPT, Claude, Gemini or Perplexity connectors, budgeting apps, shopping assistants."},
  {q:"No agent holds your actual bank password.",why:"An agent logging in as you looks like you. Citi's terms put losses on you even if that login leaks.",how:"Where your bank offers it, use its own connection for apps (often read-only) instead of typing your password into an agent."},
