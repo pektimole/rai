@@ -16,5 +16,7 @@ Every page on this site is served the same to people and to machines. Library pa
 
 - [Home](https://withrai.xyz/): what RAI does, free tier, early access
 - [Agent check](https://withrai.xyz/check): 9 checks, about 5 minutes, runs in the browser
-- [Own your AI, safely](https://withrai.xyz/own) and [guide](https://withrai.xyz/guide): run your own AI with an intake check
+- [Own your AI, safely](https://withrai.xyz/guide): free guide to run an open model on your own laptop, reachable only by you, with an intake check
+- [Exposure kit](https://github.com/pektimole/rai/tree/main/kits/exposure-check): open-source, read-only check of what on your machine is reachable from outside
+- [Telegram bot](https://t.me/RAISecuritybot): forward a message that feels off, get signals in plain words
 - [Open Library](https://withrai.xyz/open): open-source tools RAI reviewed
