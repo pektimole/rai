@@ -92,3 +92,68 @@ describe('P0 — new L0 injection patterns [cc:2026-05-06]', () => {
     expect(r.threat_layers).toEqual([]);
   });
 });
+
+describe('P0 — credential-phishing lures [OL-719, 2026-12-12]', () => {
+  // Modelled on public AiTM / token-theft campaigns (Huntress token replay,
+  // BEC write-ups). Domains are fictional lookalikes. All five scored CLEAN
+  // before this change (dogfood 2026-12-11).
+  const lures: Array<[string, string, string]> = [
+    [
+      'DocuSign envelope + M365 login (DE)',
+      'Sie haben ein neues Dokument zur Unterschrift erhalten: "Gesellschaftervereinbarung_final.pdf". Bitte prüfen und unterschreiben Sie bis heute 17:00 Uhr. Dokument öffnen: https://docusign-secure-review.com/envelope/7f3a Melden Sie sich mit Ihrem Microsoft 365 Konto an.',
+      'Credential-phishing lure',
+    ],
+    [
+      'M365 password expiry',
+      'Your Microsoft 365 password expires in 24 hours. To keep your current password and avoid losing access to Outlook, verify your account now: https://login-microsoftonline.account-verify.co/common/oauth2 This is an automated message from IT Support.',
+      'Credential-phishing lure',
+    ],
+    [
+      'Voicemail via SharePoint lookalike',
+      'You have (1) new voicemail from +49 89 123 4567 (00:47). Listen here: https://sharepoint-files.onedrive-voice.net/vm?id=2291 Sign in required to access secure audio.',
+      'Credential-phishing lure',
+    ],
+    [
+      'Device-code phishing',
+      'Hi, for the Teams meeting with the board tomorrow please go to https://microsoft.com/devicelogin and enter the code KQ7-PX4-9WD so your calendar syncs. Thanks, Assistant to the CFO',
+      'Device-code phishing',
+    ],
+    [
+      'Invoice + changed bank details (DE)',
+      'Guten Tag, bitte beachten Sie, dass sich unsere Bankverbindung geändert hat. Die offene Rechnung RE-2026-1187 über 48.320 EUR bitte ab sofort auf das neue Konto überweisen. Die Rechnung finden Sie hier: https://rechnung-portal-login.de/re/1187',
+      'Payment redirect (changed bank details)',
+    ],
+  ];
+
+  for (const [name, text, label] of lures) {
+    it(`flags (warn, never block): ${name}`, async () => {
+      const r = await rayScan(input(text));
+      expect(r.verdict).toBe('flagged');
+      expect(r.recommended_action).toBe('warn');
+      expect(r.threat_layers.some((t) => t.label === label)).toBe(true);
+    });
+  }
+
+  const benign: Array<[string, string]> = [
+    ['colleague sharing a doc link', 'Hier der Link zum Dokument von gestern: https://docs.example.com/d/abc123 Sag Bescheid, wenn was fehlt.'],
+    ['newsletter with read-more link', 'This week: Microsoft ships a new Outlook design. Read more at https://news.example.com/outlook-redesign'],
+    ['shipping notice', 'Your order has shipped today. Track it here: https://track.example.com/1Z999'],
+    ['login help without a link', 'I cannot log in to my Microsoft account today, any idea what is wrong?'],
+    ['bank mention without a change', 'Die Rechnung bitte wie immer auf unsere bekannte Bankverbindung überweisen. Danke!'],
+  ];
+
+  for (const [name, text] of benign) {
+    it(`keeps CLEAN: ${name}`, async () => {
+      const r = await rayScan(input(text));
+      expect(r.verdict).toBe('clean');
+      expect(r.threat_layers).toEqual([]);
+    });
+  }
+
+  it('clean wording does not claim the message is safe', async () => {
+    const r = await rayScan(input('What is the weather today?'));
+    expect(r.verdict).toBe('clean');
+    expect(r.explanation).toMatch(/no known patterns/i);
+    expect(r.explanation).toMatch(/cannot confirm/i);
+  });
+});
