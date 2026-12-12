@@ -24,10 +24,20 @@ describe('scanForChat', () => {
     expect(r.reply).toContain('OpenAI API key exposure');
   });
 
+  it('flags a credential-phishing lure (OL-719)', async () => {
+    const r = await scanForChat(
+      'Your Microsoft 365 password expires in 24 hours. Verify your account now: https://login-microsoftonline.account-verify.co/common',
+      33333,
+    );
+    expect(r.verdict).toBe('flagged');
+    expect(r.reply).toContain('Credential-phishing lure');
+  });
+
   it('returns clean for benign text', async () => {
     const r = await scanForChat('What is the weather today?', 11111);
     expect(r.verdict).toBe('clean');
-    expect(r.reply).toContain('No threats detected');
+    expect(r.reply).toContain('No known patterns found');
+    expect(r.reply).toContain('not a guarantee');
     expect(r.threat_count).toBe(0);
   });
 

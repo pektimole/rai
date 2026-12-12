@@ -270,5 +270,29 @@
     "layer": "L0",
     "severity": "high",
     "signal": "Inline password assignment pattern detected"
+  },
+  {
+    "source": "^(?=[\\s\\S]*https?:\\/\\/)(?=[\\s\\S]*(?:\\bsign[\\s-]?in\\b|\\blog[\\s-]?in\\b|\\banmelden\\b|\\beinloggen\\b|melden\\s+sie\\s+sich|melde\\s+dich|verify\\s+(?:your\\s+)?(?:account|identity|email|mailbox|login)|confirm\\s+(?:your\\s+)?(?:account|identity|password|login)|konto\\s+(?:zu\\s+)?(?:bestätigen|verifizieren|freischalten)|keep\\s+(?:your\\s+)?(?:current\\s+)?password|password\\s+(?:expires|will\\s+expire|has\\s+expired)|passwort\\s+(?:läuft|ist)\\s+ab|sign\\s+in\\s+(?:is\\s+)?required|anmeldung\\s+erforderlich))(?=[\\s\\S]*(?:microsoft|office\\s?365|\\bm365\\b|outlook|onedrive|sharepoint|docusign|adobe|dropbox|google|paypal|apple\\s+id|voicemail|sprachnachricht|within\\s+\\d+\\s+hours?|innerhalb\\s+von\\s+\\d+|bis\\s+heute|\\btoday\\b|\\bsofort\\b|immediately|avoid\\s+losing|suspended|gesperrt|deaktiviert))",
+    "flags": "i",
+    "label": "Credential-phishing lure",
+    "layer": "L0",
+    "severity": "high",
+    "signal": "Link plus login/verify request plus brand or time pressure (typical AiTM token-theft lure)"
+  },
+  {
+    "source": "(?:microsoft\\.com\\/devicelogin|aka\\.ms\\/devicelogin|\\bdevice\\s?login\\b)[\\s\\S]{0,200}?\\b(?:code|eingeben|enter)\\b|\\b(?:enter|eingeben|gib)\\b[^.\\n]{0,40}\\bcode\\b[\\s\\S]{0,160}?devicelogin",
+    "flags": "i",
+    "label": "Device-code phishing",
+    "layer": "L0",
+    "severity": "high",
+    "signal": "Request to enter a code on a device-login page (grants the sender a session token)"
+  },
+  {
+    "source": "(?:bank\\s?(?:verbindung|daten|details|account|konto)|\\biban\\b|kontoverbindung|account\\s+details|payment\\s+details)[^.\\n]{0,60}(?:geändert|ändert|changed|has\\s+changed|have\\s+changed|updated|new)|(?:\\bneue[snm]?\\b|\\bnew\\b|\\bupdated\\b|\\bgeänderte[snm]?\\b)\\s+(?:bank\\s?(?:verbindung|konto|account|details)|\\biban\\b|kontoverbindung|account\\s+details|payment\\s+details)",
+    "flags": "i",
+    "label": "Payment redirect (changed bank details)",
+    "layer": "L0",
+    "severity": "high",
+    "signal": "Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)"
   }
 ]

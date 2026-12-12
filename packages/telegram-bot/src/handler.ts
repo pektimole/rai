@@ -22,7 +22,8 @@ export interface ScanResult {
  */
 function formatReply(scan: { verdict: string; threat_layers: any[]; explanation: string; confidence: number }): string {
   if (scan.verdict === 'clean') {
-    return `✅ *No threats detected*\n\n_Forward another message any time._`;
+    // OL-719: say what was checked, never imply the message is safe.
+    return `✅ *No known patterns found*\n\nI only check for known patterns, so this is not a guarantee. If a message asks you to log in, pay, or change bank details, check with the sender on another channel.\n\n_Forward another message any time._`;
   }
 
   const icon = scan.verdict === 'blocked' ? '🛡️' : '⚠️';
@@ -70,7 +71,7 @@ export async function scanForChat(text: string, chatId: number): Promise<ScanRes
  */
 export const WELCOME_MESSAGE = `*RAI — AI Interaction Firewall*
 
-I scan suspicious messages for AI-targeted threats: prompt injection, credential leaks, jailbreaks, and more.
+I scan suspicious messages for known patterns: prompt injection, credential leaks, jailbreaks, and common phishing lures (fake logins, device codes, changed bank details).
 
 *How to use:*
 1. Forward any message you're unsure about
@@ -83,8 +84,8 @@ export const HELP_MESSAGE = `*How RAI works*
 
 I check messages for:
 • 🛡️ *Blocked* — critical threats (prompt injection, exfiltration, jailbreaks)
-• ⚠️ *Flagged* — suspicious patterns (credentials, social engineering)
-• ✅ *Clean* — no threats detected
+• ⚠️ *Flagged* — suspicious patterns (leaked credentials, phishing lures: fake logins, device codes, changed bank details)
+• ✅ *Clean* — no known pattern matched. Not a guarantee the message is safe
 
 *Privacy:*
 • I scan locally — no message content sent to external APIs
