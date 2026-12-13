@@ -22,6 +22,14 @@ import {
 
 export type McpDecision = 'allow' | 'deny';
 
+/**
+ * OL-710 gap 3: policy mode. `enforce` (default) blocks denied calls.
+ * `observe` evaluates every call, audit-logs the would-deny / would-ask
+ * verdict, and forwards the call unchanged, so a policy can run against
+ * real traffic before it can break a session.
+ */
+export type McpPolicyMode = 'enforce' | 'observe';
+
 export interface McpVerdict {
   decision: McpDecision;
   rule: string;
@@ -99,6 +107,56 @@ export interface McpPolicy {
   networkTools?: Set<string>;
   /** OL-438 T1: pre-action consent basis. Absent or enabled:false = gate unchanged. */
   consentBasis?: McpConsentPolicy;
+  /** OL-710 gap 3: enforce (default) or observe. See McpPolicyMode. */
+  mode?: McpPolicyMode;
+}
+
+/** OL-710 gap 3: what the proxy does with a verdict under the policy mode. */
+export interface McpGateOutcome {
+  /** True if the call goes to the downstream server. */
+  forward: boolean;
+  /** True if a non-allow verdict was let through because mode is observe. */
+  observed: boolean;
+  /** The verdict observe mode suppressed: ask when the consent gate held it, else deny. */
+  would?: 'deny' | 'ask';
+}
+
+/** Apply the policy mode to a verdict. Pure, so the proxy branch is unit-testable. */
+export function applyPolicyMode(verdict: McpVerdict, policy: McpPolicy): McpGateOutcome {
+  if (verdict.decision === 'allow') return { forward: true, observed: false };
+  const would = verdict.askOwner ? 'ask' : 'deny';
+  if ((policy.mode ?? 'enforce') === 'observe') return { forward: true, observed: true, would };
+  return { forward: false, observed: false, would };
+}
+
+/**
+ * Audit-log fields for an observed (forwarded) non-allow verdict. Uses the
+ * existing AuditEntry schema: decision 'warn' (the call went through), rule
+ * prefixed `observe:` so `jq 'select(.rule|startswith("observe:"))'` finds them.
+ */
+export function observeAuditFields(
+  call: McpToolCall,
+  verdict: McpVerdict,
+  outcome: McpGateOutcome,
+  policyFile?: string,
+): {
+  adapter: 'mcp';
+  decision: 'warn';
+  rule: string;
+  reason: string;
+  action_summary: string;
+  source: string;
+  policy_file?: string;
+} {
+  return {
+    adapter: 'mcp',
+    decision: 'warn',
+    rule: `observe:${verdict.rule}`,
+    reason: `would-${outcome.would ?? 'deny'}: ${verdict.reason} (forwarded, mode=observe)`,
+    action_summary: `${call.toolName} ${JSON.stringify(call.arguments).slice(0, 200)}`,
+    source: call.serverName,
+    ...(policyFile ? { policy_file: policyFile } : {}),
+  };
 }
 
 /** True if this tool call needs a verified consent basis under the policy. */
@@ -227,6 +285,8 @@ export interface McpPolicyYaml {
   result_scan?: { enabled?: boolean };
   /** P1-lite tiering. See McpPolicy.networkTools. */
   network_tools?: string[];
+  /** OL-710 gap 3: enforce (default) or observe. */
+  mode?: McpPolicyMode;
   /** OL-438 T1 pre-action consent basis. Default off. */
   consent_basis?: {
     enabled?: boolean;
@@ -245,6 +305,10 @@ export function loadMcpPolicy(doc: McpPolicyYaml): McpPolicy {
   if (!doc.server_name) {
     throw new Error('policy missing required field "server_name"');
   }
+  const mode = doc.mode ?? 'enforce';
+  if (mode !== 'enforce' && mode !== 'observe') {
+    throw new Error(`unsupported policy mode: ${String(doc.mode)} (expected enforce or observe)`);
+  }
 
   const blockedArgPatterns = new Map<string, RegExp[]>();
   if (doc.blocked_arg_patterns) {
@@ -261,6 +325,7 @@ export function loadMcpPolicy(doc: McpPolicyYaml): McpPolicy {
     blockedArgPatterns,
     resultScan: { enabled: doc.result_scan?.enabled ?? true },
     networkTools: new Set(doc.network_tools ?? []),
+    mode,
     ...(doc.consent_basis
       ? {
           consentBasis: {
