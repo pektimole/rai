@@ -114,7 +114,7 @@ ActionGate is one core engine, many surface adapters. Each adapter binds the eng
 |---|---|---|---|
 | `fs-git` | NanoClaw write-back | git add/commit/push, file write | **Live** (proven, 5-layer), `packages/core/action-gate.ts`, `89cba87` 2026-04-09 |
 | `shell` | Claude Code, Cursor, Aider | exec, spawn | **Live**, `packages/core/action-gate-shell.ts`, `38f45d7` 2026-04-09; mail-recipient + persistence checks: built (shell), MCP recipient check: not built (gap #2, 2026-11-22) |
-| `mcp` | Any MCP server | tool invocation | **Live**, `packages/core/action-gate-mcp.ts` + `mcp-proxy.ts` (transparent proxy), `bf4da33` 2026-04-09 |
+| `mcp` | Any MCP server | tool invocation | **Live**, `packages/core/action-gate-mcp.ts` + `mcp-proxy.ts` (transparent proxy, stdio only), `bf4da33` 2026-04-09; first live deployment (no5-context, remote HTTP, observe mode first): spec, see "mcp adapter: first live deployment on no5-context (OL-710)" below |
 | `http` | Agent egress (forward proxy), trace replay | outbound request: host / IP-range / method allowlist, cloud-metadata block | **Built**, `packages/core/action-gate-http.ts` (default-deny policy engine, OL-648) + `packages/core/egress-proxy.ts` (live Node forward proxy, OL-659; HTTPS decided at CONNECT host level only, no TLS interception), policy `packages/core/policies/agent-egress-http.yaml`, demo `packages/core/demo/egress-wall/`. Browser-extension agentic-mode binding not built. |
 | `browser-dom` | RAI extension (OL-074) | form submit, click, navigate | Future (not built) |
 | `native-messaging-host` | OS (browser NativeMessagingHosts dirs) | manifest write/modify/remove (vendor covert capability expansion) | **Live**, Phase A+B (`72bfb28` 2026-05-02: runner + tests + notify hook + launchd; Linux/Windows pending) |
@@ -782,3 +782,55 @@ consent_basis:
 ```
 
 Callers pass `evaluateMcp(call, policy, { claim, words })`. Rule names: `consent-basis-verified` / `consent-basis:<rejection>`. Rules stay YAML (D4); Cedar only if a case appears that YAML cannot carry.
+
+
+## mcp adapter: first live deployment on no5-context (OL-710, spec 2026-12-13)
+
+Spec only. No code, no deploy, no change to the no5-context server. No5 is the first RAI dogfood: the `mcp` adapter becomes the vendor-independent gate on every no5-context write, replacing the interim claude.ai "Always ask" setting (vendor-side, in-harness, lost on any non-Claude client, OL-429).
+
+### (a) Topology
+
+```
+client (claude.ai, Claude Code, any MCP client)
+   │  remote HTTP (streamable HTTP / SSE)
+   ▼
+ActionGate mcp proxy  (packages/core/mcp-proxy.ts + action-gate-mcp.ts)
+   │  policy eval → allow | deny | ask(hold)  + audit log
+   ▼
+no5-context MCP server  (remote HTTP, mcp.peklab.uk)
+```
+
+The client points at the proxy URL instead of mcp.peklab.uk. The upstream bearer token lives only in the proxy, so a client that skips the proxy has no credential for the server.
+
+### (b) Policy sketch (by path, strictest wins)
+
+| Match | Verdict |
+|---|---|
+| read tools (`read_file`, `grep_file`, `list_files`, `git_status`, `wake`, ...) | allow |
+| write to `reading-list-inbox.md` (append) | allow |
+| write to `pending-decisions/*-next-session.md` (HANDOFF baton) | allow |
+| write to `00-WAKE.md` | ask, always |
+| write to the ActionGate policy file itself | ask, always |
+| any other write tool (`write_file`, `patch_file`, `append_to_file`, `update_ol`, `mint_ol`, `log_decision`, ...) | ask |
+
+"Strictest wins": when several rows match one call, deny beats ask beats allow. Path comes from the tool argument (`path` / `file`), normalized before matching (no `..`, no symlink escape), same resolver as `action-gate-file-resolve.ts`.
+
+### (c) Three gaps, as general adapter capabilities (build order 3 → 1 → 2)
+
+| Order | Gap | Today | Needed |
+|---|---|---|---|
+| 1st | **Gap 3: observe mode** | every verdict is enforced | `mode: observe` in policy: evaluate + audit-log the would-block / would-ask verdict, forward the call unchanged. Lets the policy run against real traffic before it can break a session. |
+| 2nd | **Gap 1: remote HTTP transport** | stdio only: `StdioClientTransport` downstream, `StdioServerTransport` upstream (`mcp-proxy.ts`) | Streamable-HTTP client transport downstream (to mcp.peklab.uk, bearer from proxy env) and HTTP server transport upstream (proxy is itself a remote MCP server). Transport choice per side in config; stdio stays default. |
+| 3rd | **Gap 2: `ask` verdict (hold)** | `McpDecision = 'allow' \| 'deny'`; T1 sets `askOwner` but the proxy has no hold path | Third decision `ask`: the proxy holds the call and sends an out-of-band approval request to Tim (WhatsApp, morning-check pattern). Approval only from a seat the model cannot fill: never from the model, never from the calling session, never from tool output. Approve → forward; deny or timeout → structured refusal. |
+
+Order rationale: observe mode first makes the other two safe to ship; transport next because without it nothing reaches no5-context; hold last because it needs the approval channel and timeout semantics settled.
+
+### (d) Open questions
+
+1. **Where the proxy runs:** on the VPS next to no5-context (one hop, shared box, simpler secrets) vs. a separate host (isolation: a compromised no5-context box cannot rewrite its own gate).
+2. **Hold / timeout behaviour for the calling client:** how long can an MCP client wait on a held call before its own timeout fires (claude.ai, Claude Code)? Option: return an immediate "pending approval, id X" result and apply on approval, vs. block the call.
+3. **Audit log location:** proxy-local (`audit-log.ts` JSONL) vs. written into no5-context (`logs/`), and whether the audit log itself is a gated path.
+
+### Cross-ref
+
+OL-710 (this deployment), OL-372 (No5 harness), OL-438 (T1 consent basis, `askOwner`), OL-429 (vendor-side "Always ask" limits), OL-301 (P0 arg/result scan), OL-461 (learn-and-lock), 22-learning-hub.md 2026-12-05 Claude Ship row (approvals.yml seat pattern).

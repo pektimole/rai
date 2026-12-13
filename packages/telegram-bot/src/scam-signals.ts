@@ -26,7 +26,9 @@ export type SignalKey =
   | 'parcel'
   | 'prize_or_crypto'
   | 'agent_instructions'
-  | 'secret_exposed';
+  | 'secret_exposed'
+  | 'login_lure'
+  | 'bank_details_changed';
 
 export type PatternId =
   | 'hi-mum-new-number'
@@ -36,14 +38,17 @@ export type PatternId =
   | 'parcel-fee'
   | 'prize-or-investment'
   | 'pressure-and-payment'
-  | 'secret-in-message';
+  | 'secret-in-message'
+  | 'fake-login-page'
+  | 'changed-bank-details';
 
 export interface ScamFinding {
   pattern: PatternId | null;
   signals: SignalKey[];
 }
 
-const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed'>, RegExp> = {
+// login_lure + bank_details_changed come from RAI P0 (core, OL-719), not from RX.
+const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'login_lure' | 'bank_details_changed'>, RegExp> = {
   family_new_number:
     /(new (phone )?number|lost my phone|my phone (broke|is broken|died)|neue (handy)?nummer|handy (ist )?(kaputt|verloren|ins wasser)|mein altes handy|nuevo n[uú]mero|\bhi,? (mum|mom|dad)\b|\bhallo,? (mama|papa)\b|\bhola,? (mam[aá]|pap[aá])\b)/i,
   money_request:
@@ -78,10 +83,20 @@ export function findSignals(text: string): SignalKey[] {
  * Decide which pattern the message most likely belongs to. Order matters:
  * the most specific, best-documented pattern wins.
  */
-export function classify(text: string, agentInstructions = false, secretExposed = false): ScamFinding {
+// A bank alert that names a bank keeps the bank copy; a login lure for any other
+// service (Microsoft, DocuSign, voicemail) gets the fake-login copy.
+const NAMES_A_BANK = /(\bbank\b|sparkasse|volksbank|raiffeisen|commerzbank|deutsche bank|\bing\b|\bn26\b|santander|bbva|caixa|revolut|paypal)/i;
+
+export function classify(
+  text: string,
+  agentInstructions = false,
+  secretExposed = false,
+  p0Signals: Array<'login_lure' | 'bank_details_changed'> = [],
+): ScamFinding {
   const s = new Set(findSignals(text));
   if (agentInstructions) s.add('agent_instructions');
   if (secretExposed) s.add('secret_exposed');
+  for (const k of p0Signals) s.add(k);
   const has = (k: SignalKey) => s.has(k);
   const pay = has('money_request') || has('gift_cards') || has('code_request');
   const anyLink = has('link') || has('short_link');
@@ -89,6 +104,8 @@ export function classify(text: string, agentInstructions = false, secretExposed 
 
   if (has('agent_instructions')) pattern = 'hidden-instructions-for-agents';
   else if (has('secret_exposed')) pattern = 'secret-in-message';
+  else if (has('bank_details_changed')) pattern = 'changed-bank-details';
+  else if (has('login_lure') && !(has('bank_account_alert') && NAMES_A_BANK.test(text))) pattern = 'fake-login-page';
   else if (has('family_new_number') && (pay || has('urgency'))) pattern = 'hi-mum-new-number';
   else if (has('bank_account_alert') && (anyLink || has('urgency') || has('code_request'))) pattern = 'fake-bank-verify-1h';
   else if (has('boss_pressure') && pay) pattern = 'boss-voice-note';
@@ -121,6 +138,8 @@ const SIGNAL_TEXT: Record<SignalKey, Record<Lang, string>> = {
   prize_or_crypto: { en: 'a prize, crypto or a sure return', de: 'ein Gewinn, Krypto oder sichere Rendite' },
   agent_instructions: { en: 'hidden instructions aimed at an AI assistant', de: 'versteckte Anweisungen an einen KI-Assistenten' },
   secret_exposed: { en: 'what looks like a secret key or password', de: 'etwas, das wie ein geheimer Schlüssel oder ein Passwort aussieht' },
+  login_lure: { en: 'a link that wants you to sign in or enter a code', de: 'ein Link, über den du dich anmelden oder einen Code eingeben sollst' },
+  bank_details_changed: { en: 'new or changed bank details', de: 'eine neue oder geänderte Bankverbindung' },
 };
 
 const PATTERN_TEXT: Record<PatternId, Record<Lang, { name: string; steps: string[] }>> = {
@@ -152,11 +171,20 @@ const PATTERN_TEXT: Record<PatternId, Record<Lang, { name: string; steps: string
     en: { name: 'a secret in plain text', steps: ['Treat it as leaked: anyone who saw this message can use it.', 'Rotate it now (new key or password, old one revoked).', 'Keep secrets in a password manager, not in chats.'] },
     de: { name: 'ein Geheimnis im Klartext', steps: ['Gilt als geleakt: Wer diese Nachricht gesehen hat, kann es nutzen.', 'Jetzt austauschen (neuer Schlüssel oder neues Passwort, das alte sperren).', 'Geheimnisse in den Passwort-Manager, nicht in Chats.'] },
   },
+  'fake-login-page': {
+    en: { name: 'a fake login page (to take over your account)', steps: ['Do not tap the link and do not sign in from it.', 'Open the service yourself, in its app or by typing the address, and check there.', 'Already signed in or entered a code? Sign out on all devices and change your password now.'] },
+    de: { name: 'eine gefälschte Login-Seite (um dein Konto zu übernehmen)', steps: ['Link nicht antippen, dich nicht darüber anmelden.', 'Den Dienst selbst öffnen, in der App oder per eingetippter Adresse, und dort prüfen.', 'Schon angemeldet oder einen Code eingegeben? Auf allen Geräten abmelden und sofort das Passwort ändern.'] },
+  },
+  'changed-bank-details': {
+    en: { name: 'the "we changed our bank details" invoice scam', steps: ['Do not pay to the new account yet.', 'Call the company on a number you already have, not one from this message.', 'Change bank details only after that call.'] },
+    de: { name: 'die „neue Bankverbindung“-Masche bei Rechnungen', steps: ['Noch nichts auf das neue Konto zahlen.', 'Die Firma über eine Nummer anrufen, die du schon hast, nicht über eine aus dieser Nachricht.', 'Bankdaten erst nach diesem Rückruf ändern.'] },
+  },
   'pressure-and-payment': {
     en: { name: 'pressure plus a payment or link', steps: ['Slow down. Real requests survive a call-back.', 'Check it another way: a number you already have, or the official app.', 'Do not tap, pay or share codes from this message.'] },
     de: { name: 'Druck plus Zahlung oder Link', steps: ['Langsam. Echte Anfragen überstehen einen Rückruf.', 'Auf anderem Weg prüfen: eine Nummer, die du schon hast, oder die offizielle App.', 'Aus dieser Nachricht heraus nichts antippen, nichts zahlen, keine Codes weitergeben.'] },
   },
 };
+
 
 const T = {
   looks: { en: 'Looks like', de: 'Sieht aus wie' },

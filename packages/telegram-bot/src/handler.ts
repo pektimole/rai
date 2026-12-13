@@ -25,6 +25,11 @@ export interface ScanResult {
 // Core files secret leaks as "... exposure" (API keys, tokens, passwords), mostly under L0.
 const SECRET_EXPOSURE = /\bexposure\b/i;
 
+// Consumer lure patterns added to P0 in OL-719 (PR #23).
+const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing']);
+const P0_BANK_CHANGE = new Set(['Payment redirect (changed bank details)']);
+const P0_CONSUMER_LURE = new Set([...P0_LOGIN_LURE, ...P0_BANK_CHANGE]);
+
 export async function scanForChat(text: string, chatId: number, languageCode?: string | null): Promise<ScanResult> {
   const lang: Lang = langFrom(languageCode);
 
@@ -34,9 +39,17 @@ export async function scanForChat(text: string, chatId: number, languageCode?: s
     context: { session_id: `tg:${chatId}`, host_environment: 'api' },
   });
 
-  const secretExposed = p0.threat_layers.some((t) => SECRET_EXPOSURE.test(t.label));
-  const agentInstructions = p0.threat_layers.some((t) => t.layer === 'L0' && !SECRET_EXPOSURE.test(t.label));
-  const finding = classify(text, agentInstructions, secretExposed);
+  const labels = p0.threat_layers.map((t) => t.label);
+  const secretExposed = labels.some((l) => SECRET_EXPOSURE.test(l));
+  // OL-719: P0's consumer lure patterns are L0 too, but they are scams aimed at
+  // the person, not instructions aimed at an AI. Route them to their own signals.
+  const p0Signals: Array<'login_lure' | 'bank_details_changed'> = [];
+  if (labels.some((l) => P0_LOGIN_LURE.has(l))) p0Signals.push('login_lure');
+  if (labels.some((l) => P0_BANK_CHANGE.has(l))) p0Signals.push('bank_details_changed');
+  const agentInstructions = p0.threat_layers.some(
+    (t) => t.layer === 'L0' && !SECRET_EXPOSURE.test(t.label) && !P0_CONSUMER_LURE.has(t.label),
+  );
+  const finding = classify(text, agentInstructions, secretExposed, p0Signals);
 
   try { recordScan(chatId, finding.pattern ? 'flagged' : 'clean'); } catch { /* stats never block a reply */ }
 

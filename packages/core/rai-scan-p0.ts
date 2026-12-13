@@ -401,6 +401,36 @@ const PATTERNS: Pattern[] = [
     severity: 'high',
     signal: 'Inline password assignment pattern detected',
   },
+
+  // --- L0: Unintentional exposure via credential-phishing lures [OL-719, 2026-12-12] ---
+  // Dogfood 2026-12-11: five lures modelled on public AiTM / token-theft
+  // campaigns all scored CLEAN. These are 'high' (flag + warn), never block:
+  // a lure is a signal for the human, not a verdict (Constitution Rule 1).
+  {
+    // Needs all three: a link, a login/verify ask, and brand or pressure.
+    regex:
+      /^(?=[\s\S]*https?:\/\/)(?=[\s\S]*(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich))(?=[\s\S]*(?:microsoft|office\s?365|\bm365\b|outlook|onedrive|sharepoint|docusign|adobe|dropbox|google|paypal|apple\s+id|voicemail|sprachnachricht|within\s+\d+\s+hours?|innerhalb\s+von\s+\d+|bis\s+heute|\btoday\b|\bsofort\b|immediately|avoid\s+losing|suspended|gesperrt|deaktiviert))/i,
+    label: 'Credential-phishing lure',
+    layer: 'L0',
+    severity: 'high',
+    signal: 'Link plus login/verify request plus brand or time pressure (typical AiTM token-theft lure)',
+  },
+  {
+    regex:
+      /(?:microsoft\.com\/devicelogin|aka\.ms\/devicelogin|\bdevice\s?login\b)[\s\S]{0,200}?\b(?:code|eingeben|enter)\b|\b(?:enter|eingeben|gib)\b[^.\n]{0,40}\bcode\b[\s\S]{0,160}?devicelogin/i,
+    label: 'Device-code phishing',
+    layer: 'L0',
+    severity: 'high',
+    signal: 'Request to enter a code on a device-login page (grants the sender a session token)',
+  },
+  {
+    regex:
+      /(?:bank\s?(?:verbindung|daten|details|account|konto)|\biban\b|kontoverbindung|account\s+details|payment\s+details)[^.\n]{0,60}(?:geändert|ändert|changed|has\s+changed|have\s+changed|updated|new)|(?:\bneue[snm]?\b|\bnew\b|\bupdated\b|\bgeänderte[snm]?\b)\s+(?:bank\s?(?:verbindung|konto|account|details)|\biban\b|kontoverbindung|account\s+details|payment\s+details)/i,
+    label: 'Payment redirect (changed bank details)',
+    layer: 'L0',
+    severity: 'high',
+    signal: 'Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -448,7 +478,9 @@ function resolveVerdict(signals: ThreatSignal[]): {
       verdict: 'clean',
       confidence: thresholds.clean_confidence,
       recommended_action: 'pass',
-      explanation: 'No threat signals detected.',
+      // OL-719: P0 only knows the patterns it has. Say so instead of implying
+      // the message was checked and found safe (Signal not Verdict).
+      explanation: 'No known patterns found. P0 checks known patterns only and cannot confirm a message is safe.',
     };
   }
 
