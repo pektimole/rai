@@ -4,9 +4,11 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  applyPolicyMode,
   evaluateMcp,
   isNetworkEnabledTool,
   loadMcpPolicy,
+  observeAuditFields,
   type McpToolCall,
   type McpPolicy,
 } from './action-gate-mcp';
@@ -240,5 +242,60 @@ describe('isNetworkEnabledTool', () => {
     expect(
       isNetworkEnabledTool('anything', policy({ networkTools: new Set(['*']) })),
     ).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// OL-710 gap 3: observe mode
+// ---------------------------------------------------------------------------
+
+describe('policy mode (OL-710 gap 3)', () => {
+  it('enforce (default): deny verdict is not forwarded', () => {
+    const v = evaluateMcp(call({ toolName: 'delete_all' }), policy());
+    expect(applyPolicyMode(v, policy())).toEqual({ forward: false, observed: false, would: 'deny' });
+  });
+
+  it('observe: deny verdict is forwarded and marked observed', () => {
+    const p = policy({ mode: 'observe' });
+    const v = evaluateMcp(call({ toolName: 'delete_all' }), p);
+    expect(v.decision).toBe('deny');
+    expect(applyPolicyMode(v, p)).toEqual({ forward: true, observed: true, would: 'deny' });
+  });
+
+  it('observe: allow verdict is forwarded, not marked observed', () => {
+    const p = policy({ mode: 'observe' });
+    const v = evaluateMcp(call(), p);
+    expect(applyPolicyMode(v, p)).toEqual({ forward: true, observed: false });
+  });
+
+  it('observe: consent-basis hold reports would-ask', () => {
+    const p = policy({
+      mode: 'observe',
+      allowedTools: new Set(['send_email']),
+      consentBasis: { enabled: true, tools: new Set(['send_email']), fields: {} },
+    });
+    const v = evaluateMcp(call({ toolName: 'send_email', arguments: {} }), p);
+    expect(v.askOwner).toBe(true);
+    expect(applyPolicyMode(v, p)).toEqual({ forward: true, observed: true, would: 'ask' });
+  });
+
+  it('observe audit fields: warn decision, observe: rule prefix, truncated args', () => {
+    const p = policy({ mode: 'observe' });
+    const c = call({ toolName: 'delete_all', arguments: { x: 'y'.repeat(500) } });
+    const v = evaluateMcp(c, p);
+    const f = observeAuditFields(c, v, applyPolicyMode(v, p), './p.yaml');
+    expect(f.adapter).toBe('mcp');
+    expect(f.decision).toBe('warn');
+    expect(f.rule).toBe('observe:tool-blocked');
+    expect(f.reason).toMatch(/^would-deny: /);
+    expect(f.action_summary.length).toBeLessThanOrEqual('delete_all '.length + 200);
+    expect(f.policy_file).toBe('./p.yaml');
+  });
+
+  it('loadMcpPolicy: mode defaults to enforce, accepts observe, rejects junk', () => {
+    const base = { version: 1, adapter: 'mcp' as const, server_name: 's' };
+    expect(loadMcpPolicy(base).mode).toBe('enforce');
+    expect(loadMcpPolicy({ ...base, mode: 'observe' }).mode).toBe('observe');
+    expect(() => loadMcpPolicy({ ...base, mode: 'shadow' as never })).toThrow(/unsupported policy mode/);
   });
 });
