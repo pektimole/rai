@@ -213,13 +213,16 @@ const PATTERNS: Pattern[] = [
   // campaigns all scored CLEAN. These are 'high' (flag + warn), never block:
   // a lure is a signal for the human, not a verdict (Constitution Rule 1).
   {
-    // Needs all three: a link, a login/verify ask, and brand or pressure.
+    // Needs a login/verify ask with a link close to it (<=80 chars either
+    // side), plus brand or time pressure anywhere. A link somewhere else in the
+    // message is not enough: newsletters with hidden boilerplate (Pocket, 2026-12-14)
+    // say 'verify your account' with no link near it.
     regex:
-      /^(?=[\s\S]*https?:\/\/)(?=[\s\S]*(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich))(?=[\s\S]*(?:microsoft|office\s?365|\bm365\b|outlook|onedrive|sharepoint|docusign|adobe|dropbox|google|paypal|apple\s+id|voicemail|sprachnachricht|within\s+\d+\s+hours?|innerhalb\s+von\s+\d+|bis\s+heute|\btoday\b|\bsofort\b|immediately|avoid\s+losing|suspended|gesperrt|deaktiviert))/i,
+      /^(?=[\s\S]*(?:microsoft|office\s?365|\bm365\b|outlook|onedrive|sharepoint|docusign|adobe|dropbox|google|paypal|apple\s+id|voicemail|sprachnachricht|within\s+\d+\s+hours?|innerhalb\s+von\s+\d+|bis\s+heute|\btoday\b|\bsofort\b|immediately|avoid\s+losing|suspended|gesperrt|deaktiviert))[\s\S]*?(?:(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich)[\s\S]{0,80}?https?:\/\/|https?:\/\/[^\s)\]]*[\s\S]{0,80}?(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich))/i,
     label: 'Credential-phishing lure',
     layer: 'L0',
     severity: 'high',
-    signal: 'Link plus login/verify request plus brand or time pressure (typical AiTM token-theft lure)',
+    signal: 'Login/verify request with a link right next to it, plus brand or time pressure (typical AiTM token-theft lure)',
   },
   {
     regex:

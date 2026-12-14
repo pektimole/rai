@@ -140,6 +140,9 @@ describe('P0 — credential-phishing lures [OL-719, 2026-12-12]', () => {
     ['shipping notice', 'Your order has shipped today. Track it here: https://track.example.com/1Z999'],
     ['login help without a link', 'I cannot log in to my Microsoft account today, any idea what is wrong?'],
     ['bank mention without a change', 'Die Rechnung bitte wie immer auf unsere bekannte Bankverbindung überweisen. Danke!'],
+    // Pocket newsletter 2026-12-14 (excerpt): hidden boilerplate says 'verify your account' with
+    // only a placeholder, the real links point elsewhere in the mail. Was a false positive.
+    ['newsletter with hidden security boilerplate (Pocket)', '[Ready for Clarity After Conversations?](https://heypocket.com/)\nYour Account is Secure. If we ever detect any suspicious activity on your account, we will immediately notify you to change your password. Take Action Now: Click on the following link to verify your account: [Insert Link Here] Follow the on-screen instructions to complete the verification process. If you do not recognize this activity, please reply to this email with the subject line Unauthorized Access. This may be a phishing attempt and they can take your information within 24 hours. Pocket is a compact MagSafe device that records in-person talks and phone calls.\n[Unsubscribe](https://manage.kmail-lists.com/subscriptions/unsubscribe)'],
   ];
 
   for (const [name, text] of benign) {
