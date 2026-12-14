@@ -47,6 +47,12 @@ describe('scanForChat', () => {
     });
   }
 
+  it('newsletter with hidden security boilerplate is not a fake login page (Pocket, 2026-12-14)', async () => {
+    const text = '[Ready for Clarity After Conversations?](https://heypocket.com/)\nYour Account is Secure. If we ever detect suspicious activity, we will immediately notify you. Take Action Now: Click on the following link to verify your account: [Insert Link Here] Follow the on-screen instructions. This may be a phishing attempt and they can take your information within 24 hours. Pocket is a compact MagSafe device.\n[Unsubscribe](https://manage.kmail-lists.com/subscriptions/unsubscribe)';
+    const r = await scanForChat(text, 66666, 'en');
+    expect(r.pattern).not.toBe('fake-login-page');
+  });
+
   it('a real bank alert with a login link keeps the bank copy', async () => {
     const r = await scanForChat('Sparkasse: Ihr Konto wurde gesperrt. Bitte sofort hier anmelden: https://sparkasse-sicherheit.de/login', 55555, 'de');
     expect(r.pattern).toBe('fake-bank-verify-1h');
