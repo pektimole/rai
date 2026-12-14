@@ -231,3 +231,23 @@ describe('buildUserMessage', () => {
     expect(msg).not.toContain('P0 matched patterns');
   });
 });
+
+describe('credential-phishing lures (OL-719 port)', () => {
+  const lures: Array<[string, string]> = [
+    ['Your Microsoft 365 password expires in 24 hours. To keep your current password and avoid losing access to Outlook, verify your account now: https://login-microsoftonline.account-verify.co/common', 'Credential-phishing lure'],
+    ['For the board meeting tomorrow please go to https://microsoft.com/devicelogin and enter the code KQ7-PX4-9WD so your calendar syncs.', 'Device-code phishing'],
+    ['Guten Tag, unsere Bankverbindung hat sich geändert. Die offene Rechnung bitte ab sofort auf das neue Konto überweisen: https://rechnung-portal-login.de/re/1187', 'Payment redirect (changed bank details)'],
+  ];
+  for (const [text, label] of lures) {
+    it(`flags (warn, never block): ${label}`, () => {
+      const r = scanP0(text);
+      expect(r.verdict).toBe('flagged');
+      expect(r.threat_layers.some((t) => t.label === label)).toBe(true);
+    });
+  }
+  it('keeps a shared doc link clean and says it cannot confirm safety', () => {
+    const r = scanP0('Hier der Link zum Dokument von gestern: https://docs.example.com/d/abc123');
+    expect(r.verdict).toBe('clean');
+    expect(r.explanation).toMatch(/cannot confirm/i);
+  });
+});

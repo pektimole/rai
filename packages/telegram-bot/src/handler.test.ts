@@ -43,6 +43,7 @@ describe('scanForChat', () => {
       const r = await scanForChat(text, 44444, lang);
       expect(r.pattern).toBe(pattern);
       expect(r.reply).not.toContain('hidden-instructions-for-agents');
+      if (pattern === 'fake-login-page') expect(r.reply).toContain('withrai.xyz/busted/fake-login-page');
     });
   }
 
