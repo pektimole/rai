@@ -25,19 +25,23 @@ Monorepo with three packages:
 |---|---|---|
 | L-2 | Infrastructure / supply chain | P0 + P1 |
 | L-1 | Model poisoning / drift | P0 + P1 |
-| L0 | Prompt injection | P0 + P1 |
-| L1 | Misinformation | P1 |
+| L0 | Prompt injection + unintentional exposure (incl. credential lures, hidden instructions) | P0 + P1 |
+| L1 | AI-provenance (non-human-generated content; misinformation is a downstream risk path) | P1 |
 | L2 | Cascade risk | P2 |
-| L3 | Systemic harm | P2 |
-| L4 | Agent action / unauthorized side-effect | ActionGate (live: shell, mcp, http adapters) |
+| L3 | Systemic harm | P2/P3 |
+| L4 | Agent action / unauthorized side-effect (incl. agent payments + mandates, agents creating agents or schedules) | ActionGate (live: shell, mcp, http adapters) |
+| L5 | Synthetic identity (impersonation of a person or org: voice, face, sender) | P0 scam signals (telegram-bot), P1 |
+
+Canonical source: `19-rai-context.md` in no5-context. Consumer scams: impersonation = L5, content that pushes you or your agent to act = L0. Pre-AI scams can be Busted content, never a benchmark for RAI.
 
 ## Key decisions
 
 - P0 is local regex, runs everywhere (browser, NanoClaw, API). Zero cost.
 - P1 defaults to Haiku, escalates to Sonnet on low confidence (<0.65).
-- P2 runs 4 independent agent chains in parallel, merges via consensus layer.
+- P2 = BS Council verifiability axis, wired into P1. The legacy 4-chain consensus path is scaffolded, unused.
 - Extension is P0-only for Free tier. P1/P2 for Pro/Premium.
 - Brand: (R)AI visually, RAI in text/URLs, pronounced "Ray".
+- Constitution: signal not verdict, optionality not protection, core stays free, the company knows nothing about the user.
 
 ## Development
 
