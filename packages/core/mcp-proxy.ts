@@ -42,15 +42,15 @@ import {
   type McpPolicy,
   type McpPolicyYaml,
   type McpToolCall,
-} from './action-gate-mcp';
-import { defaultCaptureSession } from './contract-capture';
-import { rayScan, type RayScanInput, type RayScanOutput } from './rai-scan-p0';
+} from './action-gate-mcp.js';
+import { defaultCaptureSession } from './contract-capture.js';
+import { rayScan, type RayScanInput, type RayScanOutput } from './rai-scan-p0.js';
 import {
   scanP1,
   shouldEscalateToP1,
   type ScanInput as P1ScanInput,
   type ScanOutput as P1ScanOutput,
-} from './rai-scan-p1';
+} from './rai-scan-p1.js';
 
 // ---------------------------------------------------------------------------
 // OL-301 — result-path P0 inspection

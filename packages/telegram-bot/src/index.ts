@@ -2,8 +2,9 @@
 /**
  * @rai/telegram-bot — RAI consumer beachhead via Telegram.
  *
- * Public bot. User forwards a suspicious message → bot replies with verdict.
- * Per-chat isolation. P0 only (free tier, local regex, no API key needed).
+ * Public bot. User forwards a suspicious message, bot replies with a signal:
+ * what it looks like, what gave it away, what to do, a /busted link.
+ * Per-chat isolation. Deterministic rules only (P0 + scam signals), no LLM.
  *
  * Env:
  *   RAI_TELEGRAM_BOT_TOKEN  required, from @BotFather
@@ -16,7 +17,7 @@
  */
 
 import { Bot } from 'grammy';
-import { scanForChat, WELCOME_MESSAGE, HELP_MESSAGE } from './handler.js';
+import { scanForChat, welcomeMessage, helpMessage, privacyMessage, nonTextMessage, errorMessage } from './handler.js';
 import { formatStatsReply } from './stats.js';
 
 const token = process.env.RAI_TELEGRAM_BOT_TOKEN;
@@ -27,23 +28,15 @@ if (!token) {
 
 const bot = new Bot(token);
 
-bot.command('start', (ctx) => {
-  return ctx.reply(WELCOME_MESSAGE, { parse_mode: 'Markdown' });
-});
+bot.command('start', (ctx) => ctx.reply(welcomeMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } }));
 
-bot.command('help', (ctx) => {
-  return ctx.reply(HELP_MESSAGE, { parse_mode: 'Markdown' });
-});
+bot.command('help', (ctx) => ctx.reply(helpMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } }));
 
 bot.command('stats', (ctx) => {
   return ctx.reply(formatStatsReply(), { parse_mode: 'Markdown' });
 });
 
-bot.command('privacy', (ctx) => {
-  return ctx.reply(
-    'Privacy policy: https://raw.githubusercontent.com/pektimole/rai/main/packages/extension/PRIVACY_POLICY.md',
-  );
-});
+bot.command('privacy', (ctx) => ctx.reply(privacyMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } }));
 
 // Handle any text message: scan + reply.
 // Telegram automatically delivers forwarded messages with .text populated, so
@@ -58,26 +51,20 @@ bot.on('message:text', async (ctx) => {
   const chatId = ctx.chat.id;
 
   try {
-    const result = await scanForChat(text, chatId);
-    await ctx.reply(result.reply, { parse_mode: 'Markdown' });
+    const result = await scanForChat(text, chatId, ctx.from?.language_code);
+    await ctx.reply(result.reply, { link_preview_options: { is_disabled: true } });
   } catch (err) {
-    console.error('[rai-bot] scan error', err);
-    await ctx.reply(
-      '⚠️ Scanner unavailable. Try again in a moment.',
-      { parse_mode: 'Markdown' },
-    );
+    // never log message text, only the error type
+    console.error('[rai-bot] scan error', (err as Error)?.name ?? 'unknown');
+    await ctx.reply(errorMessage(ctx.from?.language_code));
   }
 });
 
 // Catch-all for non-text messages (photos, stickers, etc) — politely decline
-bot.on('message', (ctx) => {
-  return ctx.reply(
-    'I only scan text messages. Forward or paste suspicious text to scan it.',
-  );
-});
+bot.on('message', (ctx) => ctx.reply(nonTextMessage(ctx.from?.language_code)));
 
 bot.catch((err) => {
-  console.error('[rai-bot] uncaught error', err);
+  console.error('[rai-bot] uncaught error', (err as Error)?.message?.slice(0, 200) ?? 'unknown');
 });
 
 console.log('[rai-bot] starting...');
