@@ -35,9 +35,12 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { getDefaultAuditLog } from './audit-log';
 import {
+  applyPolicyMode,
   evaluateMcp,
   isNetworkEnabledTool,
+  observeAuditFields,
   loadMcpPolicy,
   type McpPolicy,
   type McpPolicyYaml,
@@ -341,7 +344,7 @@ async function main(): Promise<void> {
   const policy: McpPolicy = loadMcpPolicy(policyYaml);
 
   process.stderr.write(
-    `[rai-mcp-proxy] policy loaded: ${policy.serverName}, fail_closed=${policy.failClosed}\n`,
+    `[rai-mcp-proxy] policy loaded: ${policy.serverName}, fail_closed=${policy.failClosed}, mode=${policy.mode ?? 'enforce'}\n`,
   );
   process.stderr.write(
     `[rai-mcp-proxy] downstream: ${downstreamCommand} ${downstreamArgs.join(' ')}\n`,
@@ -407,7 +410,7 @@ async function main(): Promise<void> {
   process.stderr.write('[rai-mcp-proxy] starting proxy server\n');
 
   // Use the low-level protocol approach
-  await startRawProxy(downstream, policy, tools);
+  await startRawProxy(downstream, policy, tools, policyPath);
 }
 
 /**
@@ -424,6 +427,7 @@ async function startRawProxy(
     inputSchema: { type: 'object'; properties?: Record<string, object>; required?: string[] };
     annotations?: Record<string, unknown>;
   }>,
+  policyPath?: string,
 ): Promise<void> {
   const readline = await import('readline');
   const rl = readline.createInterface({ input: process.stdin });
@@ -487,8 +491,26 @@ async function startRawProxy(
         };
 
         const verdict = evaluateMcp(call, policy);
+        const outcome = applyPolicyMode(verdict, policy);
 
-        if (verdict.decision === 'deny') {
+        // OL-710 gap 3: observe mode. Log the would-deny / would-ask verdict
+        // and fall through to the forward path unchanged. Audit write is
+        // fail-open: a log error must never turn an observed call into a
+        // failed one.
+        if (outcome.observed) {
+          process.stderr.write(
+            `[rai-mcp-proxy] OBSERVE would-${outcome.would}: ${toolName} — ${verdict.reason} (rule: ${verdict.rule})\n`,
+          );
+          try {
+            getDefaultAuditLog().log(observeAuditFields(call, verdict, outcome, policyPath));
+          } catch (err) {
+            process.stderr.write(
+              `[rai-mcp-proxy] observe audit write failed (failing open): ${err instanceof Error ? err.message : String(err)}\n`,
+            );
+          }
+        }
+
+        if (!outcome.forward) {
           process.stderr.write(
             `[rai-mcp-proxy] BLOCKED: ${toolName} — ${verdict.reason} (rule: ${verdict.rule})\n`,
           );
