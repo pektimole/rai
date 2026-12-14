@@ -1,7 +1,7 @@
 {
   "name": "@rai/core",
   "version": "0.1.0",
-  "description": "RAI core detection library — P0 (regex) + P1 (Claude API)",
+  "description": "RAI core detection library \u2014 P0 (regex) + P1 (Claude API)",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -9,7 +9,8 @@
     "build": "tsc && npm run copy-weights",
     "copy-weights": "node -e \"require('fs').cpSync('weights', 'dist/weights', {recursive: true})\"",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:esm": "node -e \"import('./dist/index.js').then(()=>console.log('esm ok'))\""
   },
   "files": [
     "dist"

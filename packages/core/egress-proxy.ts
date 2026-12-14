@@ -20,8 +20,8 @@
 
 import * as http from 'http';
 import * as net from 'net';
-import { evaluateHttp, type HttpPolicy, type HttpVerdict } from './action-gate-http';
-import type { AuditLog } from './audit-log';
+import { evaluateHttp, type HttpPolicy, type HttpVerdict } from './action-gate-http.js';
+import type { AuditLog } from './audit-log.js';
 
 export interface EgressProxyOptions {
   policy: HttpPolicy;

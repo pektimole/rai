@@ -1,7 +1,7 @@
 {
   "name": "@rai/telegram-bot",
-  "version": "0.1.0",
-  "description": "RAI Telegram bot — multi-tenant consumer beachhead. Forward suspicious messages, get instant threat verdict.",
+  "version": "0.2.0",
+  "description": "RAI Telegram bot: forward a message that feels off, get a signal (what it looks like, what gave it away, what to do, a Busted Library link). Deterministic rules, no LLM, text never stored.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
