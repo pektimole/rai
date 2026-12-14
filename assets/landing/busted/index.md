@@ -2,6 +2,7 @@
 
 Every move scammers and hijackers use on you and your AI. Plain words, three steps, primary sources. Updated every Thursday. By RAI (https://withrai.xyz).
 
+- [Fake login page: "verify your account" (also with a code)](https://withrai.xyz/busted/fake-login-page.md): A lookalike link, time pressure, a login or a code that hands over your session.
 - [Fake bank: "account locked, verify within 1 hour"](https://withrai.xyz/busted/fake-bank-verify-1h.md): Urgency, a link that is not your bank, a sender you do not know.
 - [Your boss, asking for money by voice note](https://withrai.xyz/busted/boss-voice-note.md): New channel, secrecy, money outside the normal process.
 - ["Hi Mum, this is my new number"](https://withrai.xyz/busted/hi-mum-new-number.md): A new number, a sudden money need, a reason you cannot call.

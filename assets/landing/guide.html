@@ -1,109 +1,47 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Own your AI, safely: free setup guide (Ollama + Open WebUI) | RAI</title>
+<meta name="description" content="Run an open model on your own laptop, reachable only by you: model per RAM, install without Docker, lock the basics, feed it safely, RAI intake check, phone access via a private network.">
+<meta property="og:title" content="Own your AI, safely: free setup guide (Ollama + Open WebUI) | RAI">
+<meta property="og:description" content="Run an open model on your own laptop, reachable only by you: model per RAM, install without Docker, lock the basics, feed it safely, RAI intake check, phone access via a private network.">
 <meta property="og:image" content="https://withrai.xyz/og.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RAI">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://withrai.xyz/og.png">
-<meta name="description" content="Free step-by-step guide: run your own AI on your laptop with Ollama and Open WebUI, locked to your machine, and fed safely.">
-<title>RAI, Own your AI, safely: setup guide</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;}
-:root{--bg:#080808;--text:#f0ede8;--muted:#8a8a8a;--border:#1c1c1c;--accent:#e8ff00;--teal:#00e5c8;}
-html{background:var(--bg);}
-body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;line-height:1.6;cursor:none;overflow-x:hidden;}
-body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;}
-#cursor{position:fixed;width:8px;height:8px;background:var(--text);border-radius:50%;pointer-events:none;z-index:10000;transform:translate(-50%,-50%);transition:width .15s,height .15s;}
-#cursor.large{width:20px;height:20px;background:transparent;border:1px solid var(--text);}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:24px 48px;transition:border-color .3s,background .3s;}
-nav.scrolled{border-bottom:1px solid var(--border);background:rgba(8,8,8,.92);backdrop-filter:blur(12px);}
-.nav-logo{font-family:'DM Mono',monospace;font-size:16px;text-decoration:none;color:var(--text);}
-.nav-logo span{color:var(--accent);}
-.nav-cta{background:var(--accent);color:#080808;border:none;padding:10px 20px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:none;text-decoration:none;transition:opacity .2s;}
-.nav-cta:hover{opacity:.85;}
-.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:140px 80px 80px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
-.hero-glow{position:absolute;bottom:-100px;left:50%;transform:translateX(-50%);width:800px;height:400px;background:radial-gradient(ellipse,rgba(0,229,200,.05) 0%,transparent 70%);pointer-events:none;}
-.eyebrow{font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:32px;}
-.display{font-family:'Fraunces',serif;font-size:clamp(52px,8vw,108px);line-height:1.0;letter-spacing:-2px;margin-bottom:48px;max-width:800px;}
-.display em{font-style:italic;color:var(--accent);}
-.tension{font-size:16px;color:var(--muted);line-height:1.7;max-width:580px;margin-bottom:32px;}
-.tension em{color:var(--text);font-style:italic;}
-.intro-line{font-family:'Fraunces',serif;font-style:italic;font-size:16px;color:var(--muted);margin-bottom:40px;}
-.intro-line strong{color:var(--text);font-style:normal;font-weight:400;}
-/* STUB CONTENT */
-.proof-point{border-top:1px solid var(--border);padding:80px;border-bottom:1px solid var(--border);}
-.proof-inner{max-width:640px;}
-.proof-h{font-family:'Fraunces',serif;font-size:clamp(24px,3vw,36px);line-height:1.1;margin-bottom:24px;}
-.proof-h em{font-style:italic;color:var(--accent);}
-.proof-body{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:40px;}
-.proof-body em{color:var(--text);font-style:normal;}
-/* CTA */
-.cta-section{padding:100px 80px;border-bottom:1px solid var(--border);}
-.cta-inner{max-width:520px;}
-.cta-h{font-family:'Fraunces',serif;font-size:clamp(28px,3vw,44px);line-height:1.1;margin-bottom:24px;}
-.cta-h em{font-style:italic;color:var(--accent);}
-.cta-body{font-size:13px;color:var(--muted);margin-bottom:40px;line-height:1.6;}
-.cta-form{display:flex;gap:0;max-width:440px;margin-bottom:12px;}
-.cta-form input{flex:1;background:var(--bg);border:1px solid var(--border);border-right:none;padding:14px 16px;font-family:'DM Mono',monospace;font-size:13px;color:var(--text);outline:none;}
-.cta-form input::placeholder{color:var(--muted);}
-.cta-form input:focus{border-color:var(--muted);}
-.cta-form button{background:var(--accent);color:#080808;border:none;padding:14px 24px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:none;transition:opacity .2s;}
-.cta-form button:hover{opacity:.85;}
-.cta-confirm{font-size:11px;color:var(--teal);display:none;}
-.cta-legal{font-size:11px;color:var(--muted);}
-.g-wrap{max-width:760px;margin:0 auto;padding:140px 32px 80px;}
-.g-wrap h1{font-family:'Fraunces',serif;font-size:clamp(40px,6vw,72px);line-height:1.02;letter-spacing:-1.5px;margin-bottom:24px;}
-.g-wrap h1 em{font-style:italic;color:var(--accent);}
-.g-wrap h2{font-family:'Fraunces',serif;font-size:28px;line-height:1.15;margin:72px 0 18px;padding-top:28px;border-top:1px solid var(--border);}
-.g-wrap h3{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:28px 0 10px;font-weight:400;}
-.g-wrap p,.g-wrap li{font-size:14px;color:#bdbab4;line-height:1.75;}
-.g-wrap p{margin-bottom:14px;}
-.g-wrap strong{color:var(--text);font-weight:400;}
-.g-wrap ol,.g-wrap ul{margin:0 0 16px 22px;}
-.g-wrap li{margin-bottom:6px;}
-.g-wrap code{font-family:'DM Mono',monospace;color:var(--accent);font-size:13px;}
-.g-wrap pre{background:#0f0f0f;border:1px solid var(--border);padding:18px 20px;margin:8px 0 18px;overflow-x:auto;}
-.g-wrap pre code{color:var(--text);white-space:pre;}
-.g-wrap a{color:var(--accent);}
-.tbl{width:100%;overflow-x:auto;margin:10px 0 18px;}
-.tbl table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px;}
-.tbl th,.tbl td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top;color:#bdbab4;}
-.tbl th{color:var(--text);font-weight:400;background:#0f0f0f;}
-.note{border:1px solid var(--border);border-left:2px solid var(--accent);padding:16px 20px;margin:14px 0 20px;}
-.note p{margin:0;}
-.note.win{border-left-color:#f2b36b;}
-.meta{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:40px;}
-.check li{list-style:none;margin-left:-22px;}
-.check li::before{content:'\25A1  ';color:var(--accent);}
-footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);}
-.footer-logo{font-family:'DM Mono',monospace;font-size:14px;color:var(--text);}
-.footer-logo span{color:var(--accent);}
-.footer-right{font-size:11px;color:var(--muted);}
-.footer-right a{color:var(--muted);text-decoration:none;margin-left:24px;}
-@media(max-width:900px){.g-wrap{padding:110px 20px 60px;}footer{flex-direction:column;gap:16px;padding:32px;}}
-</style>
+<link rel="canonical" href="https://withrai.xyz/guide">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/rai.css">
+<script>
+(function(){var d=document.documentElement;try{var t=localStorage.getItem('rai-theme');if(t)d.setAttribute('data-theme',t)}catch(e){}
+window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('rai-theme',n)}catch(e){}};})();
+</script>
 </head>
-<body>
-<div id="cursor"></div>
-<nav id="nav">
- <a href="/" class="nav-logo"><span>R</span>(AI)</a>
- <a href="/own#cta" class="nav-cta">Get updates</a>
-</nav>
-<main class="g-wrap">
- <div class="eyebrow">Own your AI · free guide</div>
- <h1>Own your AI,<br><em>safely.</em></h1>
- <div class="meta">Version 1 · 29 Oct 2026 · about 30 minutes</div>
-
- <h2>1. Why own your AI</h2>
+<body><header class="wrap nav">
+<a class="brand" href="/" aria-label="RAI home"><pre class="av" aria-hidden="true">╭─────╮
+│ ◉ ◉ │
+╰─(R)─╯</pre><span class="ant" style="font-size:26px">RAI</span></a>
+<nav class="links" aria-label="Main"><a class="keep" href="/busted/">busted library</a><a href="/check">check</a><a href="/guide"><b>own your AI</b></a><a href="/open">open library</a></nav>
+<div style="display:flex;gap:12px;align-items:center"><button class="theme" type="button" onclick="raiTheme()" aria-label="Switch light or dark">◐</button><a class="btn" style="font-size:18px" href="https://t.me/RAISecuritybot">Text RAI ›</a></div>
+</header>
+<main class="wrap" style="padding-bottom:80px">
+<section class="two" style="padding:40px 0 48px;align-items:flex-end">
+<div class="main"><div class="lab" style="margin-bottom:14px">own your AI · free guide · v1, 29 oct 2026 · about 30 minutes</div><h1 class="ant" style="margin:0;font-size:clamp(64px,9.6vw,150px);line-height:.9">Own your AI.<br>Know what<br>goes in.</h1></div>
+<div class="side"><p style="margin:0 0 16px;color:var(--sub);font-size:19px">Open models now run on a normal laptop. This guide sets one up step by step, reachable only by you, and shows where the real risks sit. You see the signals. You make the call.</p></div>
+</section>
+<section class="sec" style="padding-top:8px">
+<div class="grid3">
+<div class="card"><div class="lab">01 · free</div><h3 class="ant" style="font-size:30px;margin:8px 0">Learn</h3><p style="margin:0;color:var(--sub)">Which open model fits your laptop and where the real risks sit. This guide.</p></div>
+<div class="card"><div class="lab">02 · free</div><h3 class="ant" style="font-size:30px;margin:8px 0">Set up</h3><p style="margin:0;color:var(--sub)">A tested setup, reachable only by you, with RAI's intake check (step 6).</p></div>
+<div class="card"><div class="lab">03 + 04 · early access</div><h3 class="ant" style="font-size:30px;margin:8px 0">Teach and run</h3><p style="margin:0;color:var(--sub)">Where every memory came from, every learning step versioned, roll back when it acts off. Not live yet.</p></div>
+</div>
+<div class="answer" style="margin-top:32px">A bad note can be deleted. A bad lesson stays. When your AI only reads something, a hidden instruction is a one-time problem. When it learns from it, the instruction can become part of how it thinks.</div>
+</section>
+<article class="doc"><h2 class="ant">1. Why own your AI</h2>
  <p>Owning your AI means the model runs on your machine, so nobody can change its price, its rules or what it does with your words. You take on one job in return: deciding what goes into it.</p>
- <div class="tbl"><table>
+ <table>
   <tr><th></th><th>Rented AI (app or API)</th><th>Your own AI</th></tr>
   <tr><td>Who runs the model</td><td>A vendor</td><td>You, on your laptop</td></tr>
   <tr><td>Who sees your prompts</td><td>The vendor</td><td>Nobody else</td></tr>
@@ -111,22 +49,22 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
   <tr><td>Cost</td><td>Subscription or per use</td><td>Free after setup</td></tr>
   <tr><td>Who checks what goes in</td><td>The vendor's safety team</td><td>You, with RAI</td></tr>
   <tr><td>Quality today</td><td>Best available</td><td>Good for everyday tasks, weaker on hard ones</td></tr>
- </table></div>
+ </table>
  <p>Honest trade: an open model on a laptop is not as strong as the best rented models yet. For writing, summaries, notes and private documents it is often enough, and it improves every few months.</p>
 
- <h2>2. Pick a model for your machine</h2>
+ <h2 class="ant">2. Pick a model for your machine</h2>
  <p>Your computer's memory (RAM) decides the model size; start one size below the limit so the machine stays usable.</p>
- <div class="tbl"><table>
+ <table>
   <tr><th>Your RAM</th><th>Model size to start with</th><th>Good for</th></tr>
   <tr><td>8 GB</td><td>3-4B parameters</td><td>Short answers, simple summaries</td></tr>
   <tr><td>16 GB</td><td>7-8B parameters</td><td>Everyday writing, notes, document Q&amp;A</td></tr>
   <tr><td>32 GB</td><td>12-14B parameters</td><td>Longer documents, better reasoning</td></tr>
   <tr><td>64 GB or more</td><td>30B+ parameters</td><td>Close to entry-level rented models</td></tr>
- </table></div>
+ </table>
  <p>Default picks, checked against the Ollama library on 29 Oct 2026: 8 GB <code>granite4.2:3b</code>, 16 GB <code>gemma4:e4b</code> (6.6 GB download), 32 GB <code>gemma4:12b</code>. Model names change every few months, so check <a href="https://ollama.com/library">ollama.com/library</a> before you pull.</p>
  <p>Where to find your RAM: on a Mac, Apple menu &gt; About This Mac; on Windows, Settings &gt; System &gt; About.</p>
 
- <h2>3. Install: Ollama + Open WebUI</h2>
+ <h2 class="ant">3. Install: Ollama + Open WebUI</h2>
  <p>Two programs, one path, no Docker: Ollama runs the model, Open WebUI gives you a chat window in your browser.</p>
  <ol>
   <li>Install Ollama from <a href="https://ollama.com">ollama.com</a> and open it once.</li>
@@ -139,20 +77,21 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
   <li>Open <code>http://localhost:3000</code> and create the first account. That account is the admin, so make it yours.</li>
  </ol>
  <p>The first start takes a few minutes while it downloads. Tested on 29 Oct 2026: Open WebUI 0.12.5 on a Mac (Apple Silicon) found Ollama at its default address with no extra settings.</p>
- <div class="note win"><p><strong>Windows: not tested yet.</strong> We haven't run this path on a Windows PC ourselves. If you try it, tell us whether it worked (or where it broke) at <a href="mailto:go@withrai.xyz?subject=Guide%20v1%3A%20Windows%20test">go@withrai.xyz</a>. You'll get our thanks, a credit in the next version if you want one, and a well-earned high five. &#9995;</p></div>
+ <p><strong>Windows: not tested yet.</strong> We haven't run this path on a Windows PC ourselves. If you try it, tell us whether it worked (or where it broke) at <a href="mailto:go@withrai.xyz?subject=Guide%20v1%3A%20Windows%20test">go@withrai.xyz</a>. You'll get our thanks, a credit in the next version if you want one, and a well-earned high five.</p>
 
- <h2>4. Lock the basics</h2>
+ <h2 class="ant">4. Lock the basics</h2>
  <p>Your AI should only answer to your own computer; four settings get you there.</p>
- <div class="tbl"><table>
+ <table>
   <tr><th>What</th><th>Do this</th><th>Why</th></tr>
   <tr><td>Localhost only</td><td>Keep <code>--host 127.0.0.1</code> in the start command; leave Ollama's <code>OLLAMA_HOST</code> setting alone</td><td>Otherwise anyone on your Wi-Fi, or the internet, can talk to your AI</td></tr>
   <tr><td>No open ports</td><td>Don't forward ports 3000 or 11434 on your router</td><td>Exposed AI servers are actively scanned for and misused</td></tr>
   <tr><td>Pinned versions</td><td>Start a fixed release (<code>open-webui@0.12.5</code>), never an unpinned latest</td><td>A bad update can't slip in silently</td></tr>
   <tr><td>Updates on purpose</td><td>Check for updates monthly, read the release notes, then change the number</td><td>You decide when new code runs</td></tr>
- </table></div>
+ </table>
  <p>Want your AI on your phone too? See step 7, never open ports for it.</p>
+<p>Not sure what is reachable on your machine right now? Run RAI's free <a href="https://github.com/pektimole/rai/tree/main/kits/exposure-check">exposure kit</a>: it lists what listens where and flags anything open without a login. It only reads, and sends nothing anywhere.</p>
 
- <h2>5. Feed it safely</h2>
+ <h2 class="ant">5. Feed it safely</h2>
  <p>The biggest risk to your own AI is not a hacker but a document: text that looks harmless to you can carry instructions your AI will follow.</p>
  <h3>How hidden instructions get in</h3>
  <ul>
@@ -175,7 +114,7 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
  </ul>
  <p>Why this matters more over time: a bad note can be deleted, but once your AI learns from something, the instruction can become part of how it thinks.</p>
 
- <h2>6. Switch on RAI's intake check</h2>
+ <h2 class="ant">6. Switch on RAI's intake check</h2>
  <p>A small add-on for Open WebUI that checks what reaches your AI: what you paste, documents you upload, and pages or notes it retrieves. When something carries hidden instructions or an exposed secret, you see a signal in the chat and decide what happens. It runs on your computer and sends nothing to RAI.</p>
  <ol>
   <li>In Open WebUI, open your profile menu (bottom left) &gt; Admin Panel &gt; Functions, then the <strong>+</strong> button.</li>
@@ -186,14 +125,14 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
  <p>By default it only warns. In the chat's settings (the function's valves) you can switch <code>action</code> to <code>strip</code> (remove the flagged part, keep the rest) or <code>drop</code> (keep the item out of that turn). Nothing is ever held back silently.</p>
  <p>What it is: a pattern check, the kind that catches common, templated tricks. A determined attacker can write around it, so the habits in step 5 still apply. Tested with Open WebUI 0.12.5 on a Mac. The file you paste is the whole program, in plain Python; read it before you trust it, the same rule as step 5.</p>
 
- <h2>7. Use it on your phone and other devices</h2>
+ <h2 class="ant">7. Use it on your phone and other devices</h2>
  <p>One computer at home runs your AI; your phone, tablet and second laptop connect to it privately, so all devices share the same AI and the same memory.</p>
- <div class="tbl"><table>
+ <table>
   <tr><th>Setup</th><th>How</th><th>Good for</th></tr>
   <tr><td>Home machine + private network</td><td>Join every device to a private network tool (for example Tailscale), share Open WebUI only inside that network, open it from your phone's browser</td><td>One AI, same memory everywhere, nothing exposed to the internet</td></tr>
   <tr><td>On the phone itself</td><td>A small model in an on-device app</td><td>Offline use; weaker model, separate memory</td></tr>
   <tr><td>Both</td><td>Phone app offline, home AI when connected</td><td>Travel</td></tr>
- </table></div>
+ </table>
  <h3>How to do it with Tailscale</h3>
  <ol>
   <li>Install Tailscale on the home computer and on your phone; sign in with the same account on both.</li>
@@ -209,8 +148,8 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
   <li>The home machine must be on and awake for other devices to reach it</li>
  </ul>
 
- <h2>8. Checklist</h2>
- <ul class="check">
+ <h2 class="ant">8. Checklist</h2>
+ <ul>
   <li>I know my RAM and picked a model one size below the limit</li>
   <li>Ollama is installed and my model is downloaded</li>
   <li>Open WebUI runs at http://localhost:3000 and I own the admin account</li>
@@ -221,22 +160,26 @@ footer{padding:32px 80px;display:flex;align-items:center;justify-content:space-b
   <li>Other devices reach my AI through a private network, not open ports</li>
   <li>RAI's intake check is on and showed a signal on the test line</li>
  </ul>
- <div class="note"><p>Found a step that didn't work, or a better way? Write to <a href="mailto:go@withrai.xyz?subject=Guide%20v1%20feedback">go@withrai.xyz</a>. This guide gets better with every report.</p></div>
+ <p>Found a step that didn't work, or a better way? Write to <a href="mailto:go@withrai.xyz?subject=Guide%20v1%20feedback">go@withrai.xyz</a>. This guide gets better with every report.</p>
+
+</article>
+<section class="card" style="margin-top:40px" id="updates"><div class="ant" style="font-size:clamp(36px,4.4vw,56px);line-height:1">Stay in the loop.</div>
+<p style="color:var(--sub);margin:10px 0 14px">One note when early access for Teach and Run opens. Rare emails, no tracking.</p>
+<form name="own-guide" method="POST" data-netlify="true" data-simple netlify-honeypot="bot-field" data-ok="You are on the list. One note when Teach and Run open." style="display:flex;gap:10px;flex-wrap:wrap">
+<input type="hidden" name="form-name" value="own-guide"><p class="vh"><label>Leave empty <input name="bot-field"></label></p>
+<label class="vh" for="own-email">Email</label><input id="own-email" type="email" name="email" placeholder="your@email _" required class="field">
+<button class="btn btn-acid" type="submit" style="font-size:18px;border:0;cursor:pointer">Keep me posted ›</button><p class="msg mono" role="status" style="flex-basis:100%;margin:0;font-size:12px;color:var(--mute)"></p></form></section>
 </main>
-<footer>
- <div class="footer-logo"><span>R</span>(AI)</div>
- <div class="footer-right">
- <span>RAI</span>
- <a href="/">withrai.xyz</a>
- <a href="/own">Own your AI</a>
- <a href="mailto:go@withrai.xyz">go@withrai.xyz</a>
- </div>
-</footer>
-<script>
-const cursor = document.getElementById('cursor');
-document.addEventListener('mousemove', e => { cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px'; });
-document.querySelectorAll('a, button, input').forEach(el => { el.addEventListener('mouseenter',()=>cursor.classList.add('large')); el.addEventListener('mouseleave',()=>cursor.classList.remove('large')); });
-window.addEventListener('scroll', () => { document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40); });
+<footer class="wrap foot">
+<div style="display:flex;gap:12px;align-items:center"><pre class="av" aria-hidden="true" style="font-size:7px">╭─────╮
+│ ◉ ◉ │
+╰─(R)─╯</pre><span>withrai.xyz · go@withrai.xyz · <a href="/llms.txt">/llms.txt</a></span></div>
+<nav aria-label="Footer"><a href="/busted/">busted</a><a href="/check">check</a><a href="/guide">own your AI</a><a href="/open">open</a></nav>
+</footer><script>
+document.querySelectorAll('form[data-netlify][data-simple]').forEach(function(f){f.addEventListener('submit',function(ev){ev.preventDefault();var msg=f.querySelector('.msg');
+fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()})
+.then(function(r){if(!r.ok)throw 0;msg.textContent=f.dataset.ok||'You are on the list.';f.reset()})
+.catch(function(){msg.textContent='Something went wrong. Write to go@withrai.xyz.'})})});
 </script>
 </body>
 </html>

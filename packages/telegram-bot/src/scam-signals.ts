@@ -122,7 +122,7 @@ export function classify(
 // ---------------------------------------------------------------------------
 
 export const BUSTED_BASE = 'withrai.xyz/busted';
-const SLUGGED: PatternId[] = ['hi-mum-new-number', 'fake-bank-verify-1h', 'boss-voice-note', 'hidden-instructions-for-agents'];
+const SLUGGED: PatternId[] = ['hi-mum-new-number', 'fake-bank-verify-1h', 'boss-voice-note', 'hidden-instructions-for-agents', 'fake-login-page'];
 
 const SIGNAL_TEXT: Record<SignalKey, Record<Lang, string>> = {
   family_new_number: { en: 'someone close writing from a new number', de: 'jemand Vertrautes schreibt von einer neuen Nummer' },
