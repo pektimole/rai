@@ -23,6 +23,7 @@
   from = "/feel"
   to = "/"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/feel.html"
@@ -34,6 +35,7 @@
   from = "/pro"
   to = "/"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/pro.html"
@@ -45,6 +47,7 @@
   from = "/build"
   to = "/"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/build.html"
@@ -61,6 +64,7 @@
   from = "/enterprise"
   to = "/"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/enterprise.html"
@@ -72,6 +76,7 @@
   from = "/health"
   to = "/"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/health.html"
@@ -86,8 +91,15 @@
 
 [[redirects]]
   from = "/own"
-  to = "/own.html"
-  status = 200
+  to = "/guide"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/own.html"
+  to = "/guide"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/guide"

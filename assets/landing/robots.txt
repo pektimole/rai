@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /ledger
+Disallow: /key
+Disallow: /investors
+
+Sitemap: https://withrai.xyz/sitemap.xml
