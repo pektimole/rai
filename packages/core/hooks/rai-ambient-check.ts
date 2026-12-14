@@ -81,8 +81,24 @@ const L2_KIND: Record<string, string> = {
 
 const RANK = { medium: 1, high: 2, critical: 3 } as const;
 
+/**
+ * P0 labels that only mean something when content leaves the machine (a host
+ * path or a No5 file name showing up in a chat message, built for NanoClaw).
+ * In the user's own shell output or local files they appear all the time, so
+ * there they are noise that buries real signals (OL-719 d, 2026-12-13).
+ */
+export const HOST_CONTEXT_LABELS: ReadonlySet<string> = new Set(['Mount path reference', 'Context file reference']);
+
+/** Tools whose output comes from the user's own machine, not from outside. */
+export const LOCAL_TOOLS: ReadonlySet<string> = new Set(['Bash', 'Read']);
+
+export interface CheckOptions {
+  /** Content comes from the user's own machine (shell output, local file). */
+  local?: boolean;
+}
+
 /** Run the local checks and return de-duplicated findings, worst first. */
-export async function checkContent(text: string): Promise<Finding[]> {
+export async function checkContent(text: string, opts: CheckOptions = {}): Promise<Finding[]> {
   const content = text.slice(0, MAX_CHARS);
   if (!content.trim()) return [];
   const out: Finding[] = [];
@@ -95,6 +111,7 @@ export async function checkContent(text: string): Promise<Finding[]> {
   });
   for (const s of p0.threat_layers as ThreatSignal[]) {
     if (s.severity === 'low') continue;
+    if (opts.local && HOST_CONTEXT_LABELS.has(s.label)) continue;
     out.push({ kind: s.label, severity: s.severity as Finding['severity'], excerpt: s.signal });
   }
   for (const f of scanContentL2(content) as L2Finding[]) {
@@ -141,7 +158,7 @@ export async function handle(raw: string): Promise<string> {
     return '';
   }
   const text = extractText(input.tool_response);
-  const findings = await checkContent(text);
+  const findings = await checkContent(text, { local: LOCAL_TOOLS.has(input.tool_name ?? '') });
   const out = buildOutput(describeSource(input), findings);
   return out ? JSON.stringify(out) : '';
 }
