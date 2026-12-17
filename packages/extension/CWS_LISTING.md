@@ -42,3 +42,9 @@ https://github.com/pektimole/rai
 
 ## Privacy Policy URL
 https://github.com/pektimole/rai/blob/main/packages/extension/PRIVACY_POLICY.md
+
+
+## Permission notes (0.4.0)
+
+- `scripting` + `activeTab`: the page check runs only on the tab where you click "Check this page" (popup or right-click). No access to other pages, no background reading.
+- Removed: host permission for a plain-HTTP IP address (development leftover).
