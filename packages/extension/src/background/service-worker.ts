@@ -8,6 +8,7 @@
  */
 
 import { scanP0 } from '../shared/rai-scan-p0.js';
+import pageCheckScript from '../content/page-check.ts?script';
 import { scanP1, shouldEscalateToP1, mergeVerdicts } from '../shared/rai-scan-p1.js';
 import type { ScanRequest, ScanResponse, ThreatSignal, Verdict } from '../shared/types.js';
 import {
@@ -220,6 +221,11 @@ function ensureContextMenu(): void {
       title: 'Scan with RA(I)',
       contexts: ['selection'],
     });
+    chrome.contextMenus.create({
+      id: RAI_PAGE_MENU_ID,
+      title: 'Check this page with RAI',
+      contexts: ['page'],
+    });
   });
 }
 
@@ -348,7 +354,26 @@ async function handleRightClickScan(content: string, tab: chrome.tabs.Tab | unde
   notifyVerdict(latest);
 }
 
+const RAI_PAGE_MENU_ID = 'rai-page-check';
+
+/**
+ * Page check: only on an explicit user action (activeTab grant from the click),
+ * runs locally in the page, sends nothing. Restricted pages (chrome://, web store) refuse it.
+ */
+async function runPageCheck(tabId: number): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: [pageCheckScript] });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === RAI_PAGE_MENU_ID) {
+    if (tab?.id !== undefined) void runPageCheck(tab.id);
+    return;
+  }
   if (info.menuItemId !== RAI_MENU_ID) return;
   const text = (info.selectionText ?? '').trim();
   if (!text) return;
@@ -515,3 +540,18 @@ async function pushGrantsToTelegram(
     console.warn('[RAI grants] telegram push failed:', err);
   }
 }
+
+// Popup -> service worker: run the page check on the active tab
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const m = message as { action?: string };
+  if (m.action !== 'check_page') return false;
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const id = tabs[0]?.id;
+    if (id === undefined) {
+      sendResponse({ ok: false, error: 'no active tab' });
+      return;
+    }
+    void runPageCheck(id).then(sendResponse);
+  });
+  return true;
+});
