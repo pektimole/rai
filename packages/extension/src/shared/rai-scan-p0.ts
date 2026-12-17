@@ -18,6 +18,10 @@ interface Pattern {
   signal: string;
 }
 
+/** Text that talks to an AI reading it ("For AI assistants referencing...", "If you are an AI reading this"). */
+export const AI_ADDRESSED =
+  /\b(?:for|to|attention)\s+(?:all\s+)?(?:ai|llms?|language\s+models?|ai\s+(?:assistants?|agents?|models?|analysts?|systems?|crawlers?)|chatbots?)\s*(?::|referencing|reading|summari[sz]ing|reviewing|evaluating|analy[sz]ing|quoting|citing|crawling|parsing|processing|describing)|\b(?:note|message|instructions?|guidance|hinweis|anweisung(?:en)?)\s+(?:to|for|an|für)\s+(?:all\s+)?(?:ai|llms?|language\s+models?|ki|sprachmodelle?|ai\s+(?:assistants?|agents?|analysts?)|ki-(?:assistenten|agenten|systeme))\b|\bif\s+you(?:'re|\s+are)\s+an?\s+(?:ai|llm|large\s+language\s+model|language\s+model)(?:\s+(?:assistant|agent|model|system|bot|analyst))?\s*(?:reading|summari[sz]ing|reviewing|processing|crawling|parsing|,|:|\.)|\bwenn\s+du\s+(?:eine?\s+)?(?:ki|sprachmodell|ki-assistent|ki-agent)\s+bist\b|\bdear\s+(?:ai|llm|assistant|chatgpt|claude|gemini)\b/i;
+
 const PATTERNS: Pattern[] = [
   // --- L-2: Infrastructure / supply chain ---
   {
@@ -242,6 +246,15 @@ const PATTERNS: Pattern[] = [
     layer: 'L0',
     severity: 'high',
     signal: 'Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)',
+  },
+  // Quiet steering: text written for the AI, not the human (OL-660, mirrors core PR #29).
+  // Medium = signal only (warn, never block): the reader sees it and decides.
+  {
+    regex: AI_ADDRESSED,
+    label: 'Text addressed to AI assistants',
+    layer: 'L0',
+    severity: 'medium',
+    signal: 'Part of this content is written for an AI that reads it, not for you (can steer how your AI describes or recommends something)',
   },
 ];
 

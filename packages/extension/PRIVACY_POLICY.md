@@ -36,6 +36,7 @@ You enable this mode by choice. Remove the key from the popup at any time to ret
 - Message content is read from the active AI platform's DOM (only on supported domains, see Permissions)
 - Regex pattern matching runs in the extension's service worker
 - Scan results (verdicts, threat layers, confidence) are rendered as overlays in the same page — never exfiltrated
+- Page check (since 0.4.0): runs only when you click "Check this page" or the right-click menu item, reads the current page's text and styles in your browser, shows a panel on that page, and sends nothing anywhere
 - Scan counters are incremented in `chrome.storage.local`
 
 ### External processing (Pro tier only, user-initiated)
