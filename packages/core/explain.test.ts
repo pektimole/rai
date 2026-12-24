@@ -1,0 +1,118 @@
+import { describe, it, expect } from 'vitest';
+import { explain, extractJson, dailyCap, renderExplain, type ModelCall } from './explain.js';
+
+const stub = (reply: string): ModelCall => async () => reply;
+const fail: ModelCall = async () => {
+  throw new Error('down');
+};
+
+const BANK_DE =
+  'Guten Tag, bitte beachten Sie, dass sich unsere Bankverbindung geändert hat. Die offene Rechnung RE-2026-1187 über 48.320 EUR bitte ab sofort auf das neue Konto überweisen. Die Rechnung finden Sie hier: https://rechnung-portal-login.de/re/1187';
+
+describe('explain engine', () => {
+  it('uses the first tier that returns valid JSON', async () => {
+    const r = await explain(
+      { content: BANK_DE },
+      {
+        tiers: [
+          { tier: 'local', model: 'broken', call: stub('not json at all') },
+          {
+            tier: 'local',
+            model: 'qwen3:8b',
+            call: stub('<think>hmm</think>{"notices":["Neue Kontonummer per Mail"],"steps":["Ruf die Firma unter der bekannten Nummer an"],"lang":"de"}'),
+          },
+        ],
+      },
+    );
+    expect(r.tier).toBe('local');
+    expect(r.model).toBe('qwen3:8b');
+    expect(r.notices).toEqual(['Neue Kontonummer per Mail']);
+    expect(r.note).toMatch(/Lokal/);
+    expect(r.p0_labels).toContain('Payment redirect (changed bank details)');
+  });
+
+  it('drops verdict and score lines from model output (Rule 1)', async () => {
+    const r = await explain(
+      { content: BANK_DE },
+      {
+        tiers: [
+          {
+            tier: 'local',
+            model: 'm',
+            call: stub('{"notices":["95% scam","Neue Kontonummer per Mail"],"steps":["Das ist garantiert Betrug","Ruf an"],"lang":"de"}'),
+          },
+        ],
+      },
+    );
+    expect(r.notices).toEqual(['Neue Kontonummer per Mail']);
+    expect(r.steps).toEqual(['Ruf an']);
+  });
+
+  it('skips cloud when the cap says no, and counts cloud use', async () => {
+    let used = 0;
+    const r1 = await explain(
+      { content: BANK_DE },
+      {
+        tiers: [{ tier: 'cloud', model: 'c', call: stub('{"notices":["a"],"steps":["b"]}') }],
+        allowCloud: () => false,
+      },
+    );
+    expect(r1.tier).toBe('p0-only');
+    const r2 = await explain(
+      { content: BANK_DE },
+      {
+        tiers: [{ tier: 'cloud', model: 'c', call: stub('{"notices":["a"],"steps":["b"]}') }],
+        allowCloud: () => true,
+        onCloudUse: () => used++,
+      },
+    );
+    expect(r2.tier).toBe('cloud');
+    expect(used).toBe(1);
+    expect(r2.note).toMatch(/provider|Anbieter/);
+  });
+
+  it('falls back to an honest P0-only answer when every tier fails', async () => {
+    const r = await explain({ content: 'Hi, see you at 7 at the usual place.' }, { tiers: [{ tier: 'local', model: 'x', call: fail }] });
+    expect(r.tier).toBe('p0-only');
+    expect(r.notices).toEqual([]);
+    expect(r.note).toMatch(/does not mean it is safe/);
+    expect(r.note).not.toMatch(/\bclean\b/i);
+  });
+
+  it('accepts an ordinary message with no steps (no false alarm)', async () => {
+    const r = await explain(
+      { content: 'Hey, wir sehen uns morgen um 19 Uhr bei Lisa, ich bring den Salat mit.' },
+      { tiers: [{ tier: 'local', model: 'gemma4:26b', call: stub('```json\n{"notices":["Der Text sieht ganz normal aus."],"steps":[],"lang":"de"}\n```') }] },
+    );
+    expect(r.tier).toBe('local');
+    expect(r.steps).toEqual([]);
+    expect(renderExplain(r)).not.toContain('Was du tun kannst');
+  });
+
+  it('extractJson tolerates fences and think blocks', () => {
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extractJson('<think>{"no":1}</think> ok {"a":2}')).toEqual({ a: 2 });
+    expect(extractJson('nothing')).toBeNull();
+  });
+
+  it('dailyCap allows 10 per day then stops', () => {
+    let v: { day: string; n: number } | null = null;
+    const cap = dailyCap(10, { get: () => v, set: (x) => (v = x) });
+    for (let i = 0; i < 10; i++) {
+      expect(cap.allow()).toBe(true);
+      cap.use();
+    }
+    expect(cap.allow()).toBe(false);
+  });
+
+  it('renders the two blocks and the note', async () => {
+    const r = await explain(
+      { content: BANK_DE },
+      { tiers: [{ tier: 'local', model: 'm', call: stub('{"notices":["n1"],"steps":["s1","s2"],"lang":"de"}') }] },
+    );
+    const text = renderExplain(r);
+    expect(text).toContain('Das fällt auf');
+    expect(text).toContain('1. s1');
+    expect(text).toContain('Du entscheidest.');
+  });
+});
