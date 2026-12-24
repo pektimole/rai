@@ -12,3 +12,7 @@ scratch/
 # Netlify local state
 .netlify/
 __pycache__/
+
+# Internal documents, never in this public repo
+docs/19-rai-context.md
+docs/35-rai-exit-*

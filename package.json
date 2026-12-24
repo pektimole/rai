@@ -1,7 +1,7 @@
 {
   "name": "rai",
   "private": true,
-  "description": "RA(I) — AI Interaction Firewall",
+  "description": "RAI checks what you and your AI read and shows you the signals. You make the call.",
   "workspaces": [
     "packages/p2-agent",
     "packages/core",
