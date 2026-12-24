@@ -217,3 +217,17 @@ describe('server-side ActionGate policy from RAI_ACTIONGATE_POLICY', () => {
     }
   });
 });
+
+describe('bind address', () => {
+  it('defaults to localhost, also when RAI_MCP_HOST is blank', async () => {
+    const { resolveHost } = await loadServer(undefined);
+    expect(resolveHost({})).toBe('127.0.0.1');
+    expect(resolveHost({ RAI_MCP_HOST: '' })).toBe('127.0.0.1');
+    expect(resolveHost({ RAI_MCP_HOST: '  ' })).toBe('127.0.0.1');
+  });
+
+  it('uses RAI_MCP_HOST when set', async () => {
+    const { resolveHost } = await loadServer(undefined);
+    expect(resolveHost({ RAI_MCP_HOST: '0.0.0.0' })).toBe('0.0.0.0');
+  });
+});

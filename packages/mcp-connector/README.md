@@ -31,6 +31,7 @@ Dev (no build): `npm run dev -w @rai/mcp-connector`. Tests: `npm run test -w @ra
 - `POST /mcp`, MCP streamable HTTP (stateless)
 - `GET /health`, `{status, version, p0, p1, actiongate}`
 - Port: `RAI_MCP_PORT` (default `3848`, adjacent to ingest-server `3847`)
+- Bind address: `RAI_MCP_HOST` (default `127.0.0.1`). The server has no auth, so keep it on localhost behind a reverse proxy.
 
 ## Register in Claude Code
 
@@ -68,7 +69,7 @@ PM2 process name: `rai-mcp`. Config: `scripts/deploy/rai-mcp.ecosystem.cjs`.
 Logs: `pm2 logs rai-mcp`.
 
 **TLS prerequisite (manual, infra):** Claude Code's `type:"url"` MCP connector
-requires HTTPS. The server listens plain HTTP on `:3848`, so it must sit behind a
+requires HTTPS. The server listens plain HTTP on `127.0.0.1:3848`, so it must sit behind a
 reverse-proxy vhost terminating TLS:
 
 ```
@@ -76,8 +77,8 @@ reverse-proxy vhost terminating TLS:
 # e.g. rai.ray-ai.com  ->  proxy_pass http://127.0.0.1:3848;
 ```
 
-Until that vhost exists, the connector is reachable only locally (`127.0.0.1:3848`)
-and over LAN, not as a paste-able Claude Code URL.
+Until that vhost exists, the connector is reachable only locally (`127.0.0.1:3848`),
+not as a paste-able Claude Code URL.
 
 ## Spike scope notes
 
