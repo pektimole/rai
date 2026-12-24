@@ -157,7 +157,7 @@ graph LR
 
 ## Deck
 
-- Latest version: **v15** — [`assets/deck & web design/Drafts/rai-teaser-deck-v15.html`](../assets/deck%20&%20web%20design/Drafts/rai-teaser-deck-v15.html)
+- Latest version: **v17** (RAI Drive: RAI Brand/05 Decks/rai-teaser-deck-v17.html, not in this repo)
 - Appendix A1: BS Council architecture (added 2026-05-19)
 
 ---
