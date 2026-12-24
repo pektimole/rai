@@ -28,7 +28,10 @@ export type SignalKey =
   | 'agent_instructions'
   | 'secret_exposed'
   | 'login_lure'
-  | 'bank_details_changed';
+  | 'bank_details_changed'
+  | 'breach_story'
+  | 'breach_ask'
+  | 'safe_account';
 
 export type PatternId =
   | 'hi-mum-new-number'
@@ -40,7 +43,8 @@ export type PatternId =
   | 'pressure-and-payment'
   | 'secret-in-message'
   | 'fake-login-page'
-  | 'changed-bank-details';
+  | 'changed-bank-details'
+  | 'after-breach-scam';
 
 export interface ScamFinding {
   pattern: PatternId | null;
@@ -48,7 +52,7 @@ export interface ScamFinding {
 }
 
 // login_lure + bank_details_changed come from RAI P0 (core, OL-719), not from RX.
-const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'login_lure' | 'bank_details_changed'>, RegExp> = {
+const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'login_lure' | 'bank_details_changed' | 'breach_story' | 'breach_ask' | 'safe_account'>, RegExp> = {
   family_new_number:
     /(new (phone )?number|lost my phone|my phone (broke|is broken|died)|neue (handy)?nummer|handy (ist )?(kaputt|verloren|ins wasser)|mein altes handy|nuevo n[uú]mero|\bhi,? (mum|mom|dad)\b|\bhallo,? (mama|papa)\b|\bhola,? (mam[aá]|pap[aá])\b)/i,
   money_request:
@@ -71,8 +75,56 @@ const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'l
     /(you('ve| have) won|\bgewonnen\b|\bgewinner\b|lottery|\blotto\b|\bprize\b|\bcrypto\b|\bbitcoin\b|\bbtc\b|\busdt\b|investment opportunity|guaranteed (return|profit)|garantierte rendite|passives einkommen)/i,
 };
 
-export function findSignals(text: string): SignalKey[] {
+// After-breach scams [OL-719 follow-up, 2026-12-23]: a real breach or outage is
+// the story, the ask is the scam. Story + ask = named pattern. Story alone (news,
+// real notices, or a wording we miss) = no pattern, but the reply adds the advice
+// for this situation. The ask list only covers known wordings: a one-shot set on
+// 2026-12-23 named 0 of 12, so the advice must not depend on it.
+const BREACH_STORY =
+  /(data (breach|leak|theft)|\bbreach(ed)?\b|\ba leak\b|lost (customer|your) data|\b(criminals|fraudsters|intruders)\b|\bcompromised\b|\bdata leak\b|network failure|dark ?(net|web)|\b(kriminelle|betr[üu]ger|unbefugte)\b|serverausfall|\bhacks\b|(details|data|information) (was|were|has been|have been) (leaked|stolen|exposed)|\bhack(ed|ers?)\b|cyber ?-?attack|security incident|\boutage\b|service disruption|datenleck|datenpanne|datendiebstahl|hackerangriff|cyberangriff|\bhack\b|\bgehackt\b|sicherheitsvorfall|(daten|kontodaten) (wurden|sind) [^.!?]{0,40}(gestohlen|geleakt|abgeflossen)|\bst[öo]rung\b|\bausfall\b)/i;
+const BREACH_ASK = new RegExp(
+  [
+    // confirm who you are, or hand over data
+    String.raw`(confirm|verify|re-?confirm) your (identity|details|account|data|login)`,
+    String.raw`(enter|provide|reply with|send|submit|have)\b[^.!?]{0,30}\b(card (number|details)|\bpin\b|\btan\b|\biban\b|date of birth|password|passcode)`,
+    String.raw`(zugangsdaten|identit[äa]t|daten|konto)\b[^.!?]{0,20}\b(best[äa]tigen|verifizieren)`,
+    String.raw`(geben|gib|halten|halte|nennen|nenne|senden|sende)\b[^.!?]{0,30}\b(tan|pin|iban|kartennummer|geburtsdatum|passwort)\b`,
+    String.raw`\b(tan|pin|iban|kartennummer|pr[üu]fziffer|geburtsdatum|passwort)\b[^.!?]{0,30}\b(angeben|eingeben|nennen|bereithalten|durchgeben)`,
+    // sign in again, install something, pay again
+    String.raw`\b(log ?in|sign ?in|re-?activate|register again)\b[\s\S]{0,80}https?:`,
+    String.raw`(melden sie sich|melde dich|(bitte|jetzt|hier|neu) (anmelden|einloggen)|zugang (erneuern|aktualisieren))[\s\S]{0,80}https?:`,
+    String.raw`\b(install|download)\b[^.!?]{0,40}\b(app|software|tool|update)\b`,
+    String.raw`(laden sie|lade|installieren sie|installiere)\b[^.!?]{0,40}(app|software|programm|update)`,
+    String.raw`(bank login|pay again|erneut (be)?zahlen|kartendaten)`,
+    // read out a code or the card, hand over cash
+    String.raw`(read|tell|give) (me|us)\b[^.!?]{0,30}\b(digits|code|number)`,
+    String.raw`(welche nummer|code|ziffern)\b[^.!?]{0,40}(r[üu]ckseite|karte|sms|vorlesen|durchgeben)`,
+    String.raw`(withdraw your|hand (it|your)|give (it|your))\b[^.!?]{0,40}\b(cash|courier)`,
+    String.raw`(bargeld|geld)\b[^.!?]{0,40}(abheben|[üu]bergeben|abholen|umbuchen)`,
+    String.raw`buchen sie\b[^.!?]{0,40}\bum\b`,
+    // messages "held" by the outage
+    String.raw`(restore|release|recover)\b[^.!?]{0,30}(message|e-?mail|\bthem\b)`,
+    String.raw`(nachricht|e-?mail)[\s\S]{0,60}(freigeben|wiederherstellen)`,
+  ].join('|'),
+  'i',
+);
+const SAFE_ACCOUNT =
+  /((move|transfer|send)\b[^.!?]{0,40}\b(safe|secure|protected|holding)( holding)? account|([üu]berweis\w*|bringen|verschieben|transferieren)\b[^.!?]{0,60}(sicherheitskonto|(sicheres|gesch[üu]tztes) konto))/i;
+// "We never ask for your TAN" is advice, not an ask: drop such sentences first.
+const NEGATED = /\b(never|do not|don't|will not|won't|no need|nie|niemals|nicht|kein(e|en)?)\b/i;
+
+function afterBreachSignals(text: string): SignalKey[] {
+  const asks = text.split(/(?<=[.!?])\s+|\n+/).filter((x) => !NEGATED.test(x)).join(' ');
   const out: SignalKey[] = [];
+  if (BREACH_STORY.test(text)) out.push('breach_story');
+  if (BREACH_ASK.test(asks)) out.push('breach_ask');
+  if (SAFE_ACCOUNT.test(asks)) out.push('safe_account');
+  // The ask only means something next to the story.
+  return out.includes('breach_story') || out.includes('safe_account') ? out : [];
+}
+
+export function findSignals(text: string): SignalKey[] {
+  const out: SignalKey[] = afterBreachSignals(text);
   for (const [key, rx] of Object.entries(RX) as [SignalKey, RegExp][]) {
     if (rx.test(text)) out.push(key);
   }
@@ -105,6 +157,7 @@ export function classify(
   if (has('agent_instructions')) pattern = 'hidden-instructions-for-agents';
   else if (has('secret_exposed')) pattern = 'secret-in-message';
   else if (has('bank_details_changed')) pattern = 'changed-bank-details';
+  else if (has('safe_account') || (has('breach_story') && has('breach_ask'))) pattern = 'after-breach-scam';
   else if (has('login_lure') && !(has('bank_account_alert') && NAMES_A_BANK.test(text))) pattern = 'fake-login-page';
   else if (has('family_new_number') && (pay || has('urgency'))) pattern = 'hi-mum-new-number';
   else if (has('bank_account_alert') && (anyLink || has('urgency') || has('code_request'))) pattern = 'fake-bank-verify-1h';
@@ -140,6 +193,9 @@ const SIGNAL_TEXT: Record<SignalKey, Record<Lang, string>> = {
   secret_exposed: { en: 'what looks like a secret key or password', de: 'etwas, das wie ein geheimer Schlüssel oder ein Passwort aussieht' },
   login_lure: { en: 'a link that wants you to sign in or enter a code', de: 'ein Link, über den du dich anmelden oder einen Code eingeben sollst' },
   bank_details_changed: { en: 'new or changed bank details', de: 'eine neue oder geänderte Bankverbindung' },
+  breach_story: { en: 'a data breach, hack or outage as the reason', de: 'ein Datenleck, Hack oder Ausfall als Grund' },
+  breach_ask: { en: 'a request to confirm data, give a code or release messages', de: 'die Aufforderung, Daten zu bestätigen, einen Code zu nennen oder Nachrichten freizugeben' },
+  safe_account: { en: 'a request to move your money to a "safe" account', de: 'die Aufforderung, dein Geld auf ein „sicheres“ Konto zu bringen' },
 };
 
 const PATTERN_TEXT: Record<PatternId, Record<Lang, { name: string; steps: string[] }>> = {
@@ -179,6 +235,10 @@ const PATTERN_TEXT: Record<PatternId, Record<Lang, { name: string; steps: string
     en: { name: 'the "we changed our bank details" invoice scam', steps: ['Do not pay to the new account yet.', 'Call the company on a number you already have, not one from this message.', 'Change bank details only after that call.'] },
     de: { name: 'die „neue Bankverbindung“-Masche bei Rechnungen', steps: ['Noch nichts auf das neue Konto zahlen.', 'Die Firma über eine Nummer anrufen, die du schon hast, nicht über eine aus dieser Nachricht.', 'Bankdaten erst nach diesem Rückruf ändern.'] },
   },
+  'after-breach-scam': {
+    en: { name: 'a scam that rides on a data breach or outage', steps: ['Do not use the link or phone number in this message.', 'Call your bank on the number on your card, or open the official app yourself.', 'Never move money or give out a code because of a message or call like this.'] },
+    de: { name: 'eine Masche, die ein Datenleck oder einen Ausfall ausnutzt', steps: ['Link und Telefonnummer aus dieser Nachricht nicht benutzen.', 'Deine Bank über die Nummer auf deiner Karte anrufen oder selbst die offizielle App öffnen.', 'Wegen so einer Nachricht oder so einem Anruf nie Geld verschieben und nie einen Code nennen.'] },
+  },
   'pressure-and-payment': {
     en: { name: 'pressure plus a payment or link', steps: ['Slow down. Real requests survive a call-back.', 'Check it another way: a number you already have, or the official app.', 'Do not tap, pay or share codes from this message.'] },
     de: { name: 'Druck plus Zahlung oder Link', steps: ['Langsam. Echte Anfragen überstehen einen Rückruf.', 'Auf anderem Weg prüfen: eine Nummer, die du schon hast, oder die offizielle App.', 'Aus dieser Nachricht heraus nichts antippen, nichts zahlen, keine Codes weitergeben.'] },
@@ -199,13 +259,19 @@ const T = {
   },
 };
 
+const AFTER_BREACH_HINT: Record<Lang, string> = {
+  en: 'This message mentions a breach, hack or outage. Fake messages often follow real ones. If it wants something from you, do not use its link or number: call the number on your card, or open the official app yourself.',
+  de: 'In der Nachricht geht es um ein Datenleck, einen Hack oder einen Ausfall. Auf echte Vorfälle folgen oft falsche Nachrichten. Will sie etwas von dir, nimm nicht ihren Link oder ihre Nummer: Ruf die Nummer auf deiner Karte an oder öffne selbst die offizielle App.',
+};
+
 export function langFrom(code?: string | null): Lang {
   return code && code.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
 export function formatFinding(f: ScamFinding, lang: Lang): string {
   if (!f.pattern) {
-    return `${T.nothing[lang]}\n\n${T.patterns[lang]} ${BUSTED_BASE}`;
+    const hint = f.signals.includes('breach_story') ? `${AFTER_BREACH_HINT[lang]}\n\n` : '';
+    return `${T.nothing[lang]}\n\n${hint}${T.patterns[lang]} ${BUSTED_BASE}`;
   }
   const p = PATTERN_TEXT[f.pattern][lang];
   const why = f.signals.slice(0, 3).map((k) => `- ${SIGNAL_TEXT[k][lang]}`).join('\n');

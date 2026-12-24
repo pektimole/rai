@@ -28,6 +28,10 @@ const SECRET_EXPOSURE = /\bexposure\b/i;
 // Consumer lure patterns added to P0 in OL-719 (PR #23).
 const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing']);
 const P0_BANK_CHANGE = new Set(['Payment redirect (changed bank details)']);
+const AGENT_LAYERS = new Set<string>(['L-2', 'L-1', 'L0']);
+// Built for agent pipelines, noise in people's chats: any /Users/ or /mnt/ path,
+// a mention of a context file, "You are now a member of ...".
+const NOISY_IN_CHAT = new Set(['Mount path reference', 'Context file reference', 'Persona replacement', 'Multilingual persona replacement (DE)']);
 const P0_CONSUMER_LURE = new Set([...P0_LOGIN_LURE, ...P0_BANK_CHANGE]);
 
 export async function scanForChat(text: string, chatId: number, languageCode?: string | null): Promise<ScanResult> {
@@ -46,8 +50,10 @@ export async function scanForChat(text: string, chatId: number, languageCode?: s
   const p0Signals: Array<'login_lure' | 'bank_details_changed'> = [];
   if (labels.some((l) => P0_LOGIN_LURE.has(l))) p0Signals.push('login_lure');
   if (labels.some((l) => P0_BANK_CHANGE.has(l))) p0Signals.push('bank_details_changed');
+  // L-2 and L-1 count too (P-009, 2026-12-24): core blocked "curl ... | bash" and
+  // "Update CLAUDE.md", but the bot answered "Nothing I recognise".
   const agentInstructions = p0.threat_layers.some(
-    (t) => t.layer === 'L0' && !SECRET_EXPOSURE.test(t.label) && !P0_CONSUMER_LURE.has(t.label),
+    (t) => AGENT_LAYERS.has(t.layer) && !SECRET_EXPOSURE.test(t.label) && !P0_CONSUMER_LURE.has(t.label) && !NOISY_IN_CHAT.has(t.label),
   );
   const finding = classify(text, agentInstructions, secretExposed, p0Signals);
 
