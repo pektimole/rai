@@ -59,7 +59,7 @@ a{color:inherit}img,svg{max-width:100%}
 .jab{display:grid;grid-template-columns:180px 340px 1fr 220px;gap:40px;align-items:baseline;border-top:3px solid var(--fg);padding:30px 0;text-decoration:none}
 .jab .n{font:400 clamp(56px,8.3vw,120px)/.8 Anton,Impact,sans-serif}.jab .t{font:400 clamp(32px,5vw,72px)/.9 Anton,Impact,sans-serif;text-transform:uppercase}
 .jab p{margin:0;color:var(--sub)}.jab .s{text-align:right}.jab .s small{display:block;font:400 12px 'JetBrains Mono',monospace;color:var(--mute)}
-@media (max-width:900px){.jab{grid-template-columns:70px 1fr;gap:6px 16px;padding:16px 0}.jab p,.jab .s{grid-column:2}.jab .s{text-align:left}}
+@media (max-width:1100px){.jab{grid-template-columns:70px 1fr;gap:6px 16px;padding:16px 0}.jab p,.jab .s{grid-column:2}.jab .s{text-align:left}}
 /* sections */
 .sec{padding-top:120px;padding-bottom:120px}.alt{background:var(--alt)}.quiet{background:var(--quiet)}
 .big{margin:0;font-size:clamp(58px,8.2vw,118px);line-height:.98}
