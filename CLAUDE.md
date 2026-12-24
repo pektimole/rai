@@ -40,7 +40,7 @@ Canonical source: `19-rai-context.md` in no5-context. Consumer scams: impersonat
 - P1 defaults to Haiku, escalates to Sonnet on low confidence (<0.65).
 - P2 = BS Council verifiability axis, wired into P1. The legacy 4-chain consensus path is scaffolded, unused.
 - Extension is P0-only for Free tier. P1/P2 for Pro/Premium.
-- Brand: (R)AI visually, RAI in text/URLs, pronounced "Ray".
+- Brand: R(AI) visually (since 2026-12-20, brackets around AI), RAI in text/URLs, pronounced "Ray". Logo kit: RAI Drive "RAI Brand/01 CI/Logo R(AI)".
 - Constitution: signal not verdict, optionality not protection, core stays free, the company knows nothing about the user.
 
 ## Development
