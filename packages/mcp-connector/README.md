@@ -12,7 +12,7 @@ Spec: `docs/34-rai-mcp-connector-spec.md`. This is the **Option A spike**: P0 on
 | Tool | Axis | Maps to | Auth |
 |---|---|---|---|
 | `rai_scan` | inbound content | `rayScan()` (P0) | free |
-| `rai_judge` | inbound content | `rayScan()` collapsed to go/no-go | free |
+| `rai_judge` | inbound content | `rayScan()` collapsed to `action`: proceed, ask or stop | free |
 | `rai_actiongate_check` | outbound action | `evaluateMcp()` (deterministic L4) | free |
 
 `GET /health` is plain HTTP (uptime monitoring), **not** an MCP tool: every exposed tool's schema is injected into every conversation's context, so health stays off the tool list.
