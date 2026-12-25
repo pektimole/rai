@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 
-const DEFAULT = ['openai/gpt-6.3-astra', 'google/gemini-4-argon', 'x-ai/grok-4.7', 'mistralai/mistral-large-4', 'deepseek/deepseek-v4.1-flash'];
+const DEFAULT = ['openai/gpt-6.3-astra', 'google/gemini-4-argon', 'x-ai/grok-4.7', 'mistralai/mistral-large-4-0', 'deepseek/deepseek-v4.1-flash'];
 const [set, out, ...rest] = process.argv.slice(2);
 const key = process.env.OPENROUTER_API_KEY;
 if (!set || !out || !key) { console.error('usage: OPENROUTER_API_KEY=... judge-openrouter.mjs <set.yaml> <out-dir> [model ...]'); process.exit(2); }
