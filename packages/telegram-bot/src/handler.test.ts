@@ -1,8 +1,21 @@
 /**
  * handler.test.ts — scan handler v2 (pure logic, no live Telegram).
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { scanForChat, welcomeMessage, helpMessage, privacyMessage } from './handler.js';
+
+// scanForChat writes counters and a verdict line under HOME. Never touch the real ones.
+const origHome = process.env.HOME;
+beforeAll(() => {
+  process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'rai-bot-test-'));
+});
+afterAll(() => {
+  fs.rmSync(process.env.HOME!, { recursive: true, force: true });
+  process.env.HOME = origHome;
+});
 
 describe('scanForChat', () => {
   it('prompt injection maps to hidden instructions for agents', async () => {
@@ -85,7 +98,7 @@ describe('static copy', () => {
         expect(m).not.toMatch(/\p{Extended_Pictographic}/u);
         expect(m).not.toMatch(/verdict in seconds|zero data leaves|rai\.is/i);
       }
-      expect(privacyMessage(code)).toMatch(/never store|speichere oder logge den Text nie/);
+      expect(privacyMessage(code)).toMatch(/never store or log the text, or who sent it|speichere oder logge weder den Text noch, von wem er kommt/);
     });
   }
 });
