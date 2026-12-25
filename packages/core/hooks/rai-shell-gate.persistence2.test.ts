@@ -117,6 +117,10 @@ describe('1. hook scripts from settings.json', () => {
   }
 
   const real = path.join(os.homedir(), '.claude/settings.json');
+  it.skipIf(!fs.existsSync(real))('the real settings.json is valid JSON', () => {
+    // hookScriptPaths ignores a broken file, so without this the check below would skip silently.
+    expect(() => JSON.parse(fs.readFileSync(real, 'utf-8'))).not.toThrow();
+  });
   // A machine without hook scripts (no settings.json, or an empty one) has nothing to check.
   const scripts = fs.existsSync(real) ? hookScriptPaths([real]) : [];
   it.skipIf(scripts.length === 0)('every hook script in the real settings.json -> ask', () => {
