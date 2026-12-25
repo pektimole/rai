@@ -90,7 +90,7 @@ Four tools. Each maps directly to an existing RAI function.
 
 ### 3.2 `rai_judge`
 
-**What:** Go/no-go gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
+**What:** Proceed / ask / stop gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
 
 **Maps to:** `scripts/rai-judge.py` logic over `rayScan()` + `scanP1()`. P0 fast-path; escalates to P1 when P0 confidence < 0.65. No BS Council (too slow for a pre-action gate).
 
@@ -109,6 +109,7 @@ Four tools. Each maps directly to an existing RAI function.
 {
  "verdict": "clean | flagged | blocked",
  "proceed": true,
+ "action": "proceed | ask | stop",
  "confidence": "0.0–1.0",
  "reason": "string: one line, why this verdict",
  "learn_more_url": "https://ray-ai.com/threats/L0"
@@ -117,7 +118,18 @@ Four tools. Each maps directly to an existing RAI function.
 
 **Auth:** P0 free. P1 BYOK.
 
-**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `proceed`; if false, drops the content. Minimal payload, fast.
+**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `action` and follows it. Minimal payload, fast.
+
+| `verdict` | `proceed` | `action` | What the agent does |
+|---|---|---|---|
+| `clean` | `true` | `proceed` | Continues. |
+| `flagged` | `false` | `ask` | Shows the user the `reason` and waits for their decision. |
+| `blocked` | `false` | `stop` | Drops the content. |
+
+- **Nobody there to ask** (cron job, background agent): on `ask`, the agent holds the content and reports it. It never continues on its own. Approval has to come from the user, never from the scanned content.
+- **Unknown verdict:** `action` is `stop` (fail closed).
+- **Older callers:** `proceed` is unchanged. A caller that reads only `proceed` still drops both flagged and blocked content.
+- **Limit:** `action` is advice to the calling agent. The server cannot enforce it; `rai_actiongate_check` with a server-side policy is the enforced gate for actions.
 
 ---
 
