@@ -7,6 +7,9 @@
  * No network, no keys.
  */
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 import type { RayScanInput, RayScanOutput, ThreatSignal, McpPolicy } from '@rai/core';
@@ -120,39 +123,25 @@ describe('runScan output mapping', () => {
     expect(out.latency_ms).toBeGreaterThanOrEqual(0);
   });
 
-  it('learn_more_url points at /threats when nothing was found', async () => {
+  it('learn_more_url is always our own page, with and without a finding', async () => {
     rayScanMock.mockResolvedValue(scanOutput());
-    const out = await runScan({ content: 'x' });
-    expect(out.learn_more_url).toBe('https://ray-ai.com/threats');
+    expect((await runScan({ content: 'x' })).learn_more_url).toBe('https://withrai.xyz/busted');
+    rayScanMock.mockResolvedValue(
+      scanOutput({ verdict: 'blocked', threat_layers: [signal({ layer: 'L-2', severity: 'critical' })] }),
+    );
+    expect((await runScan({ content: 'x' })).learn_more_url).toBe('https://withrai.xyz/busted');
   });
 
-  it('learn_more_url deep-links to the highest-severity layer regardless of order', async () => {
-    rayScanMock.mockResolvedValue(
-      scanOutput({
-        verdict: 'blocked',
-        threat_layers: [
-          signal({ layer: 'L1', severity: 'low' }),
-          signal({ layer: 'L-2', severity: 'critical' }),
-          signal({ layer: 'L0', severity: 'medium' }),
-        ],
-      }),
-    );
-    const out = await runScan({ content: 'x' });
-    expect(out.learn_more_url).toBe('https://ray-ai.com/threats/L-2');
-  });
-
-  it('ranks an unknown severity below every known one', async () => {
-    rayScanMock.mockResolvedValue(
-      scanOutput({
-        verdict: 'flagged',
-        threat_layers: [
-          signal({ layer: 'L3', severity: 'bogus' as ThreatSignal['severity'] }),
-          signal({ layer: 'L1', severity: 'low' }),
-        ],
-      }),
-    );
-    const out = await runScan({ content: 'x' });
-    expect(out.learn_more_url).toBe('https://ray-ai.com/threats/L1');
+  it('no foreign domain in the connector code, README or spec', () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    const foreign = new RegExp(['ray-ai', 'nanoclaw', 'rai'].map((n) => `\\b${n}\\.(?:com|dev)\\b`).join('|'), 'i');
+    const files = [
+      'packages/mcp-connector/README.md',
+      'packages/mcp-connector/src/tools.ts',
+      'packages/mcp-connector/src/server.ts',
+      'docs/34-rai-mcp-connector-spec.md',
+    ];
+    for (const f of files) expect(fs.readFileSync(path.join(root, f), 'utf8'), f).not.toMatch(foreign);
   });
 
   it('does not mutate the threat_layers array returned by the scanner', async () => {
@@ -195,7 +184,7 @@ describe('runJudge', () => {
       action: 'proceed',
       confidence: 0.95,
       reason: 'all good',
-      learn_more_url: 'https://ray-ai.com/threats',
+      learn_more_url: 'https://withrai.xyz/busted',
     });
   });
 
@@ -237,7 +226,7 @@ describe('runJudge', () => {
         proceed: verdict === 'clean',
         confidence: 0.7,
         reason: verdict === 'clean' ? 'No threats detected.' : 'inj: override',
-        learn_more_url: verdict === 'clean' ? 'https://ray-ai.com/threats' : 'https://ray-ai.com/threats/L1',
+        learn_more_url: 'https://withrai.xyz/busted',
       };
       const oldCaller = (r: { proceed: boolean }) => (r.proceed ? 'use content' : 'drop content');
       expect(oldCaller(now)).toBe(oldCaller(before));

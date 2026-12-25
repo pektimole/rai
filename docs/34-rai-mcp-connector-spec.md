@@ -77,7 +77,7 @@ Four tools. Each maps directly to an existing RAI function.
  ],
  "explanation": "2-sentence plain-English: what was detected + why it matters.",
  "tier_used": "p0 | p1",
- "learn_more_url": "https://ray-ai.com/threats/L0  (dashboard deep-link for this layer)",
+ "learn_more_url": "https://withrai.xyz/busted",
  "latency_ms": 42
 }
 ```
@@ -112,7 +112,7 @@ Four tools. Each maps directly to an existing RAI function.
  "action": "proceed | ask | stop",
  "confidence": "0.0–1.0",
  "reason": "string: one line, why this verdict",
- "learn_more_url": "https://ray-ai.com/threats/L0"
+ "learn_more_url": "https://withrai.xyz/busted"
 }
 ```
 
@@ -228,7 +228,7 @@ This is the **analytics dashboard** layer. Aggregate view = "X scan events this 
 **Phase 1 (spike):** Node.js HTTP server on NanoClaw VPS (Hetzner). Single endpoint, no auth middleware, P0 only. One day to ship.
 
 ```
-Host: rai.nanoclaw.com (or rai.ray-ai.com)
+Host: <your-host> (no public address decided yet, see Q1)
 Transport: HTTP+SSE (MCP streamable transport)
 Port: 3848 (adjacent to ingest-server 3847)
 ```
@@ -241,13 +241,13 @@ Port: 3848 (adjacent to ingest-server 3847)
  "mcpServers": {
  "rai": {
  "type": "url",
- "url": "https://rai.ray-ai.com/mcp"
+ "url": "https://<your-host>/mcp"
  }
  }
 }
 ```
 
-Or via Claude Code settings: `Add MCP server → URL → https://rai.ray-ai.com/mcp`
+Or via Claude Code settings: `Add MCP server → URL → https://<your-host>/mcp`
 
 ---
 
@@ -296,7 +296,7 @@ Value: shippable GTM artifact. Analytics dashboard starts populating from Day 1 
 
 | # | Question | Default if not answered |
 |---|---|---|
-| Q1 | Domain: `rai.ray-ai.com` vs `mcp.rai.dev` vs NanoClaw subdomain? | NanoClaw subdomain for spike |
+| Q1 | Public address? Only a domain we own, e.g. a subdomain of `withrai.xyz` | None: localhost only |
 | Q2 | Transport: SSE-only or streamable HTTP? | Streamable HTTP (Claude Code MCP connector default) |
 | Q3 | Rate limit for free P0 tier? | 100 req/day per IP, no token required |
 | Q4 | `rai_actiongate_check`: accept inline policy or only named policies? | Inline for v0 |

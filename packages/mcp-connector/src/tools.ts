@@ -41,24 +41,11 @@ const CHANNELS = [
 
 const STAGES = ['ingest', 'process', 'output', 'display'] as const;
 
-const SEVERITY_RANK: Record<string, number> = {
-  critical: 4,
-  high: 3,
-  medium: 2,
-  low: 1,
-};
-
 /**
- * Deep-link to the dashboard threat page for the highest-severity layer found.
- * Education-to-signup hook on every response (spec §3.1 note).
+ * Sent with every scan result, so it must be a page RAI runs itself. Until
+ * 2026-12-25 it pointed at a domain that belongs to another company.
  */
-function learnMoreUrl(layers: ThreatSignal[]): string {
-  if (layers.length === 0) return 'https://ray-ai.com/threats';
-  const top = [...layers].sort(
-    (a, b) => (SEVERITY_RANK[b.severity] ?? 0) - (SEVERITY_RANK[a.severity] ?? 0),
-  )[0];
-  return `https://ray-ai.com/threats/${top.layer}`;
-}
+export const LEARN_MORE_URL = 'https://withrai.xyz/busted';
 
 /**
  * Build a RayScanInput for connector-sourced content.
@@ -143,7 +130,7 @@ export async function runScan(args: {
     })),
     explanation: out.explanation,
     tier_used: 'p0' as const,
-    learn_more_url: learnMoreUrl(out.threat_layers),
+    learn_more_url: LEARN_MORE_URL,
     latency_ms: Date.now() - started,
   };
 }
@@ -204,7 +191,7 @@ export async function runJudge(args: {
     action: judgeAction(out.verdict),
     confidence: out.confidence,
     reason,
-    learn_more_url: learnMoreUrl(out.threat_layers),
+    learn_more_url: LEARN_MORE_URL,
   };
 }
 
