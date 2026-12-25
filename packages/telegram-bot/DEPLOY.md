@@ -16,4 +16,4 @@ journalctl --user -u rai-telegram-bot -n 20
 
 Unit (`~/.config/systemd/user/rai-telegram-bot.service`): `ExecStart=/usr/bin/node /home/tim/rai-main/packages/telegram-bot/dist/index.js`, `EnvironmentFile=/home/tim/rai-telegram-bot/.env` (holds `RAI_TELEGRAM_BOT_TOKEN` only), logs go to the journal (rotated by journald). Only ONE instance may poll the token: a second one causes `409 Conflict` and lost messages.
 
-The bot never logs message text or who sent it. `~/.rai/telegram-stats.json` holds counts only. Core's scan log, `~/.rai/scan-log/rai-scans.jsonl`, gets one line per check: time, scan id, result, matched rules.
+The bot never logs message text or who sent it. `~/.rai/telegram-stats.json` holds counts only. Core's scan log, `~/.rai/scan-log/rai-scans.jsonl`, gets one line per check: time, scan id, and the core scanner's own result and matched rules. Scam signals found only by the bot are not in it, so such a check can appear there as clean.

@@ -52,6 +52,7 @@ function countersOnly(raw: Partial<StatsData>): StatsData {
     };
   }
   for (const [day, d] of Object.entries(raw.daily ?? {})) {
+    if (!d || typeof d !== 'object') continue; // one damaged day must not reset the totals
     out.daily[day] = { scans: d.scans ?? 0, threats: d.threats ?? 0 };
   }
   return out;

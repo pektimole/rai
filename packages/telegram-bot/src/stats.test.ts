@@ -55,6 +55,19 @@ describe('stats', () => {
     expect(s.daily['2026-01-01']).toEqual({ scans: 5, threats: 2 });
   });
 
+  it('keeps the totals when one day entry is damaged', () => {
+    recordScan('clean');
+    const file = path.join(process.env.HOME!, '.rai', 'telegram-stats.json');
+    fs.writeFileSync(file, JSON.stringify({
+      global: { total_scans: 500, total_threats: 9 },
+      daily: { '2026-01-01': null, '2026-01-02': { scans: 3, threats: 1 } },
+    }));
+    recordScan('clean');
+    const s = loadStats();
+    expect(s.global).toMatchObject({ total_scans: 501, total_threats: 9 });
+    expect(s.daily['2026-01-02']).toEqual({ scans: 3, threats: 1 });
+  });
+
   it('tracks daily breakdown', () => {
     recordScan('clean');
     recordScan('blocked');
