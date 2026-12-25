@@ -245,7 +245,7 @@ ${dataFlow(arch)}
 
 ## Deck
 
-- Latest version: **${arch.deck.version}** — [\`${arch.deck.latest_html}\`](../${arch.deck.latest_html.replace(/ /g, '%20')})
+- Latest version: **${arch.deck.version}** (${arch.deck.latest_html}, not in this repo)
 - Appendix A1: ${arch.deck.appendix_a1}
 
 ---

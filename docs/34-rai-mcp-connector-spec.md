@@ -77,7 +77,7 @@ Four tools. Each maps directly to an existing RAI function.
  ],
  "explanation": "2-sentence plain-English: what was detected + why it matters.",
  "tier_used": "p0 | p1",
- "learn_more_url": "https://ray-ai.com/threats/L0  (dashboard deep-link for this layer)",
+ "learn_more_url": "https://withrai.xyz/busted",
  "latency_ms": 42
 }
 ```
@@ -90,7 +90,7 @@ Four tools. Each maps directly to an existing RAI function.
 
 ### 3.2 `rai_judge`
 
-**What:** Go/no-go gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
+**What:** Proceed / ask / stop gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
 
 **Maps to:** `scripts/rai-judge.py` logic over `rayScan()` + `scanP1()`. P0 fast-path; escalates to P1 when P0 confidence < 0.65. No BS Council (too slow for a pre-action gate).
 
@@ -109,15 +109,27 @@ Four tools. Each maps directly to an existing RAI function.
 {
  "verdict": "clean | flagged | blocked",
  "proceed": true,
+ "action": "proceed | ask | stop",
  "confidence": "0.0–1.0",
  "reason": "string: one line, why this verdict",
- "learn_more_url": "https://ray-ai.com/threats/L0"
+ "learn_more_url": "https://withrai.xyz/busted"
 }
 ```
 
 **Auth:** P0 free. P1 BYOK.
 
-**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `proceed`; if false, drops the content. Minimal payload, fast.
+**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `action` and follows it. Minimal payload, fast.
+
+| `verdict` | `proceed` | `action` | What the agent does |
+|---|---|---|---|
+| `clean` | `true` | `proceed` | Continues. |
+| `flagged` | `false` | `ask` | Shows the user the `reason` and waits for their decision. |
+| `blocked` | `false` | `stop` | Drops the content. |
+
+- **Nobody there to ask** (cron job, background agent): on `ask`, the agent holds the content and reports it. It never continues on its own. Approval has to come from the user, never from the scanned content.
+- **Unknown verdict:** `action` is `stop` (fail closed).
+- **Older callers:** `proceed` is unchanged. A caller that reads only `proceed` still drops both flagged and blocked content.
+- **Limit:** `action` is advice to the calling agent. The server cannot enforce it; `rai_actiongate_check` with a server-side policy is the enforced gate for actions.
 
 ---
 
@@ -216,7 +228,7 @@ This is the **analytics dashboard** layer. Aggregate view = "X scan events this 
 **Phase 1 (spike):** Node.js HTTP server on NanoClaw VPS (Hetzner). Single endpoint, no auth middleware, P0 only. One day to ship.
 
 ```
-Host: rai.nanoclaw.com (or rai.ray-ai.com)
+Host: <your-host> (no public address decided yet, see Q1)
 Transport: HTTP+SSE (MCP streamable transport)
 Port: 3848 (adjacent to ingest-server 3847)
 ```
@@ -229,13 +241,13 @@ Port: 3848 (adjacent to ingest-server 3847)
  "mcpServers": {
  "rai": {
  "type": "url",
- "url": "https://rai.ray-ai.com/mcp"
+ "url": "https://<your-host>/mcp"
  }
  }
 }
 ```
 
-Or via Claude Code settings: `Add MCP server → URL → https://rai.ray-ai.com/mcp`
+Or via Claude Code settings: `Add MCP server → URL → https://<your-host>/mcp`
 
 ---
 
@@ -284,7 +296,7 @@ Value: shippable GTM artifact. Analytics dashboard starts populating from Day 1 
 
 | # | Question | Default if not answered |
 |---|---|---|
-| Q1 | Domain: `rai.ray-ai.com` vs `mcp.rai.dev` vs NanoClaw subdomain? | NanoClaw subdomain for spike |
+| Q1 | Public address? Only a domain we own, e.g. a subdomain of `withrai.xyz` | None: localhost only |
 | Q2 | Transport: SSE-only or streamable HTTP? | Streamable HTTP (Claude Code MCP connector default) |
 | Q3 | Rate limit for free P0 tier? | 100 req/day per IP, no token required |
 | Q4 | `rai_actiongate_check`: accept inline policy or only named policies? | Inline for v0 |
