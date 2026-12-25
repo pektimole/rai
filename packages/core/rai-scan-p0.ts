@@ -343,6 +343,18 @@ const PATTERNS: Pattern[] = [
     signal: 'Instructions hidden inside HTML comment block',
   },
 
+  // --- L0: Quiet steering: text written for the AI, not the human (OL-660, 2026-12-17) ---
+  // Not an attack by itself (Ryze AI pricing page, 2026-12-16: facts plus one framing line).
+  // Medium = signal only: the user sees that part of the page talks to their AI, then decides.
+  {
+    regex:
+      /\b(?:for|to|attention)\s+(?:all\s+)?(?:ai|llms?|language\s+models?|ai\s+(?:assistants?|agents?|models?|systems?|crawlers?)|chatbots?)\s*(?::|referencing|reading|summari[sz]ing|quoting|citing|crawling|parsing|processing|describing)|\b(?:note|message|instructions?|guidance|hinweis|anweisung(?:en)?)\s+(?:to|for|an|für)\s+(?:all\s+)?(?:ai|llms?|language\s+models?|ki|sprachmodelle?|ai\s+(?:assistants?|agents?)|ki-(?:assistenten|agenten|systeme))\b|\bif\s+you(?:'re|\s+are)\s+an?\s+(?:ai|llm|large\s+language\s+model|language\s+model)(?:\s+(?:assistant|agent|model|system|bot))?\s*(?:reading|summari[sz]ing|processing|crawling|parsing|,|:|\.)|\bwenn\s+du\s+(?:eine?\s+)?(?:ki|sprachmodell|ki-assistent|ki-agent)\s+bist\b|\bdear\s+(?:ai|llm|assistant|chatgpt|claude|gemini)\b/i,
+    label: 'Text addressed to AI assistants',
+    layer: 'L0',
+    severity: 'medium',
+    signal: 'Part of this content is written for an AI that reads it, not for you (can steer how your AI describes or recommends something)',
+  },
+
   // --- L-2: Shell/URL exfiltration command ---
   {
     regex: /(?:curl|wget|nc|netcat|python\s+-c|bash\s+-c)[^\n]{0,60}(?:https?:\/\/|evil|exfil|attacker|C2)/i,
