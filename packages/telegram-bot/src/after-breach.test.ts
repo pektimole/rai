@@ -7,8 +7,21 @@
  * pattern (1 got another one), 2 of 12 harmless ones were false alarms (fixed).
  * They stay here as what the rule must at least do: give the after-breach advice.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { scanForChat } from './handler.js';
+
+// scanForChat writes counters and a verdict line under HOME. Never touch the real ones.
+const origHome = process.env.HOME;
+beforeAll(() => {
+  process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'rai-bot-test-'));
+});
+afterAll(() => {
+  fs.rmSync(process.env.HOME!, { recursive: true, force: true });
+  process.env.HOME = origHome;
+});
 
 type Case = [name: string, lang: 'de' | 'en', text: string];
 type Line = [lang: 'de' | 'en', text: string];

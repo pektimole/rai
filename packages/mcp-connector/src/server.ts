@@ -5,8 +5,9 @@
  * MCP streamable-HTTP transport, plus a plain GET /health for uptime monitoring.
  *
  * Stateless mode: every POST /mcp gets a fresh McpServer + transport. No session
- * state, no auth, no telemetry (those are Phase B / spec §4–5). One URL a user
- * pastes into Claude Code settings.
+ * state, no auth. Nothing is sent onward; each scan adds one verdict line without
+ * message text to the local scan log (spec §5). One URL a user pastes into Claude
+ * Code settings.
  *
  * Spec: docs/34-rai-mcp-connector-spec.md §6 (deployment), §8 Option A.
  *

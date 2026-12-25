@@ -5,7 +5,7 @@ RAI as an **inbound** MCP server. Exposes RAI's scan engine to Claude Code (and 
 > Inbound (this package) = RAI *becomes* an MCP server others call.
 > Outbound (`packages/core/mcp-proxy.ts`) = RAI wraps a *downstream* MCP server to gate it. Different direction, same engine.
 
-Spec: `docs/34-rai-mcp-connector-spec.md`. This is the **Option A spike**: P0 only, no auth, no telemetry.
+Spec: `docs/34-rai-mcp-connector-spec.md`. This is the **Option A spike**: P0 only, no auth, nothing sent to RAI or anyone else.
 
 ## Tools (3 model-facing, 2 axes)
 
@@ -86,6 +86,6 @@ not as a paste-able Claude Code URL.
 ## Spike scope notes
 
 - **P0 only.** `tier: "p1"` is accepted but `tier_used` is always `p0`; BYOK P1 lands in Phase B (spec §4).
-- **No telemetry.** The `ingest-server` analytics hook (spec §5) is Phase B.
+- **Local verdict log, nothing sent on.** Each scan adds one line to `~/.rai/scan-log/rai-scans.jsonl` on the machine that runs the server: time, scan id, tier, channel, result, confidence and which rules matched. No message text, no session id, no key, nothing about the caller. The file has no automatic deletion yet.
 - **`rai_actiongate_check` evaluates `mcp-tool-call` only.** Other `action_kind`s fail closed (`deny`, rule `action-kind-unsupported-v0`): never a silent allow.
 - **Untrusted-by-design:** connector content is scanned with `is_forward: true` so it bypasses `rayScan`'s principal-user exemption. External content always gets the full P0 battery.

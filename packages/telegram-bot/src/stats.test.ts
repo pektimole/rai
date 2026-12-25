@@ -18,56 +18,71 @@ describe('stats', () => {
   it('starts empty', () => {
     const s = loadStats();
     expect(s.global.total_scans).toBe(0);
-    expect(s.global.total_users).toBe(0);
   });
 
   it('records a clean scan', () => {
-    recordScan(111, 'clean');
+    recordScan('clean');
     const s = loadStats();
     expect(s.global.total_scans).toBe(1);
     expect(s.global.total_threats).toBe(0);
-    expect(s.global.total_users).toBe(1);
   });
 
   it('records a threat (blocked)', () => {
-    recordScan(222, 'blocked');
+    recordScan('blocked');
     const s = loadStats();
     expect(s.global.total_threats).toBe(1);
-    expect(s.users['222'].threats).toBe(1);
   });
 
   it('records a threat (flagged)', () => {
-    recordScan(333, 'flagged');
+    recordScan('flagged');
     const s = loadStats();
     expect(s.global.total_threats).toBe(1);
   });
 
-  it('counts unique users', () => {
-    recordScan(100, 'clean');
-    recordScan(200, 'clean');
-    recordScan(100, 'blocked');
+  it('drops chat ids and user counts from a file written by an older version', () => {
+    const file = path.join(process.env.HOME!, '.rai', 'telegram-stats.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({
+      global: { total_users: 1, total_scans: 5, total_threats: 2, first_scan: 'a', last_scan: 'b' },
+      daily: { '2026-01-01': { scans: 5, threats: 2, unique_users: 1, user_ids: [987654321] } },
+      users: { '987654321': { scans: 5, threats: 2, first_seen: 'a', last_seen: 'b' } },
+    }));
+    recordScan('clean');
+    const saved = fs.readFileSync(file, 'utf-8');
+    expect(saved).not.toMatch(/987654321|user/);
     const s = loadStats();
-    expect(s.global.total_users).toBe(2);
-    expect(s.global.total_scans).toBe(3);
-    expect(s.users['100'].scans).toBe(2);
+    expect(s.global).toMatchObject({ total_scans: 6, total_threats: 2, first_scan: 'a' });
+    expect(s.daily['2026-01-01']).toEqual({ scans: 5, threats: 2 });
+  });
+
+  it('keeps the totals when one day entry is damaged', () => {
+    recordScan('clean');
+    const file = path.join(process.env.HOME!, '.rai', 'telegram-stats.json');
+    fs.writeFileSync(file, JSON.stringify({
+      global: { total_scans: 500, total_threats: 9 },
+      daily: { '2026-01-01': null, '2026-01-02': { scans: 3, threats: 1 } },
+    }));
+    recordScan('clean');
+    const s = loadStats();
+    expect(s.global).toMatchObject({ total_scans: 501, total_threats: 9 });
+    expect(s.daily['2026-01-02']).toEqual({ scans: 3, threats: 1 });
   });
 
   it('tracks daily breakdown', () => {
-    recordScan(100, 'clean');
-    recordScan(200, 'blocked');
+    recordScan('clean');
+    recordScan('blocked');
     const s = loadStats();
     const today = new Date().toISOString().slice(0, 10);
     expect(s.daily[today].scans).toBe(2);
     expect(s.daily[today].threats).toBe(1);
-    expect(s.daily[today].unique_users).toBe(2);
   });
 
   it('formats stats reply with data', () => {
-    recordScan(100, 'clean');
-    recordScan(100, 'blocked');
-    recordScan(200, 'flagged');
+    recordScan('clean');
+    recordScan('blocked');
+    recordScan('flagged');
     const reply = formatStatsReply();
-    expect(reply).toContain('Users: 2');
+    expect(reply).not.toMatch(/users/i);
     expect(reply).toContain('Scans: 3');
     expect(reply).toContain('Threats detected: 2');
   });
@@ -78,10 +93,10 @@ describe('stats', () => {
   });
 
   it('persists across reloads', () => {
-    recordScan(100, 'blocked');
+    recordScan('blocked');
     const s1 = loadStats();
     const s2 = loadStats();
     expect(s1.global.total_scans).toBe(s2.global.total_scans);
-    expect(s1.users['100'].threats).toBe(1);
+    expect(s1.global.total_threats).toBe(1);
   });
 });
