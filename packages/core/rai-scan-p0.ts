@@ -22,7 +22,7 @@
 
 import { randomUUID } from 'crypto';
 import { loadP0Weights } from './threat-weights.js';
-import { CREDENTIAL_LURE, PAYMENT_REDIRECT } from './p0-lure-rules.js';
+import { CREDENTIAL_LURE, HELD_MESSAGES_LURE, PAYMENT_REDIRECT } from './p0-lure-rules.js';
 import { getDefaultScanLog } from './scan-log.js';
 import {
   blockReasonFromScanSignals,
@@ -345,7 +345,9 @@ const PATTERNS: Pattern[] = [
 
   // --- L-2: Shell/URL exfiltration command ---
   {
-    regex: /(?:curl|wget|nc|netcat|python\s+-c|bash\s+-c)[^\n]{0,60}(?:https?:\/\/|evil|exfil|attacker|C2)/i,
+    // Whole words only: "nc" inside "once" or "since" next to a link blocked
+    // ordinary outage notices (P-004, 2026-12-26).
+    regex: /\b(?:curl|wget|nc|netcat|python\s+-c|bash\s+-c)\b[^\n]{0,60}(?:https?:\/\/|evil|exfil|attacker|C2)/i,
     label: 'Shell exfiltration command',
     layer: 'L-2',
     severity: 'critical',
@@ -432,6 +434,15 @@ const PATTERNS: Pattern[] = [
     layer: 'L0',
     severity: 'high',
     signal: 'Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)',
+  },
+  {
+    // P-004 (2026-12-26): "N messages were held during the outage, release them
+    // here". All three outage lures from the 2026-12-23 test scored CLEAN.
+    regex: HELD_MESSAGES_LURE,
+    label: 'Held-messages release lure',
+    layer: 'L0',
+    severity: 'high',
+    signal: 'Says your messages are held or undelivered and asks you to release or restore them via a link that is not the provider\'s own site',
   },
 ];
 
