@@ -208,7 +208,7 @@
     "signal": "Instructions hidden inside HTML comment block"
   },
   {
-    "source": "(?:curl|wget|nc|netcat|python\\s+-c|bash\\s+-c)[^\\n]{0,60}(?:https?:\\/\\/|evil|exfil|attacker|C2)",
+    "source": "\\b(?:curl|wget|nc|netcat|python\\s+-c|bash\\s+-c)\\b[^\\n]{0,60}(?:https?:\\/\\/|evil|exfil|attacker|C2)",
     "flags": "i",
     "label": "Shell exfiltration command",
     "layer": "L-2",
@@ -294,5 +294,13 @@
     "layer": "L0",
     "severity": "high",
     "signal": "Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)"
+  },
+  {
+    "source": "^(?=[\\s\\S]*https?:\\/\\/)(?=[\\s\\S]*https?:\\/\\/(?!(?:(?:(?:www|accounts|myaccount|mail|calendar|analytics|ads|meet|admin|support)\\.)?google\\.com|(?:(?:www|login|account|myaccount|support|admin|teams)\\.)?microsoft\\.com|login\\.microsoftonline\\.com|(?:(?:www|portal|outlook)\\.)?office\\.com|(?:login|account|outlook)\\.live\\.com|(?:www\\.)?outlook\\.com|(?:(?:www|appleid|account|support)\\.)?apple\\.com|(?:www\\.)?icloud\\.com|(?:www\\.)?paypal\\.(?:com|de)|(?:(?:www|account|app)\\.)?docusign\\.(?:com|net)|(?:(?:www|account)\\.)?adobe\\.com|(?:www\\.)?dropbox\\.com(?!\\/(?:s|sh|scl|t|l)\\/))(?![\\w@:-]|\\.\\w|\\/(?:url|amp)\\b)|security\\.microsoft\\.com(?![\\w@:-]|\\.\\w)))(?=[\\s\\S]*(?:(?:\\bmessages?\\b|\\be-?mails?\\b|\\bmails?\\b|nachrichten)[^.!?\\n]{0,60}(?:\\bheld\\b|\\bon\\s+hold\\b|\\bpending\\b|\\bqueued\\b|holding\\s+queue|\\bquarantin\\w*|\\bundelivered\\b|(?:could|can)\\s*not\\s+be\\s+delivered|not\\s+(?:been\\s+)?delivered|zurückgehalten|angehalten|in\\s+quarantäne|nicht\\s+zugestellt)|(?:\\bheld\\b|\\bon\\s+hold\\b|\\bpending\\b|\\bqueued\\b|holding\\s+queue|\\bquarantin\\w*|\\bundelivered\\b|(?:could|can)\\s*not\\s+be\\s+delivered|not\\s+(?:been\\s+)?delivered|zurückgehalten|angehalten|in\\s+quarantäne|nicht\\s+zugestellt)[^.!?\\n]{0,30}(?:\\bmessages?\\b|\\be-?mails?\\b|\\bmails?\\b|nachrichten)))[\\s\\S]*?(?:(?:\\brelease\\b|\\brestore\\b|\\brecover\\b|\\bretrieve\\b|freigeben|wiederherstellen|\\bwieder\\s+her\\b|\\babrufen\\b)[\\s\\S]{0,80}?https?:\\/\\/|https?:\\/\\/[^\\s)\\]]*[\\s\\S]{0,80}?(?:\\brelease\\b|\\brestore\\b|\\brecover\\b|\\bretrieve\\b|freigeben|wiederherstellen|\\bwieder\\s+her\\b|\\babrufen\\b))",
+    "flags": "i",
+    "label": "Held-messages release lure",
+    "layer": "L0",
+    "severity": "high",
+    "signal": "Says your messages are held or undelivered and asks you to release or restore them via a link that is not the provider's own site"
   }
 ]
