@@ -1,0 +1,6 @@
+# Mirrors the current Netlify UI settings (base: repo root, no build
+# command, publish assets/landing) and adds an ignore step so code-only
+# changes do not spend deploy credits. File settings override the UI.
+[build]
+  publish = "assets/landing"
+  ignore = "bash scripts/netlify-ignore.sh"
