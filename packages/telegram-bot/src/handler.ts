@@ -28,7 +28,8 @@ export interface ScanResult {
 const SECRET_EXPOSURE = /\bexposure\b/i;
 
 // Consumer lure patterns added to P0 in OL-719 (PR #23).
-const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing']);
+// The held-messages lure (P-004) leads to a fake login page too.
+const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing', 'Held-messages release lure']);
 const P0_BANK_CHANGE = new Set(['Payment redirect (changed bank details)']);
 const AGENT_LAYERS = new Set<string>(['L-2', 'L-1', 'L0']);
 // Built for agent pipelines, noise in people's chats: any /Users/ or /mnt/ path,

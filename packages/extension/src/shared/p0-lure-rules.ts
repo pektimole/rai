@@ -119,3 +119,39 @@ export const PAYMENT_REDIRECT = new RegExp(
     `|^${has(BANK_ACCOUNT)}${has(PAYMENT_CONTEXT)}[\\s\\S]*?(?:${NEW}\\s+${BANK_ACCOUNT}|${BANK_ACCOUNT}[^.!?\\n]{0,60}\\bnew\\b)`,
   'i',
 );
+
+// ---------------------------------------------------------------------------
+// Held messages, release via link [P-004, OL-723 follow-up, 2026-12-26]
+// ---------------------------------------------------------------------------
+
+// A long-running, stable template: "N messages were held / could not be
+// delivered, release them here". It rides on real outages (M365, 2026-11).
+// Other after-breach wordings vary too much for a rule: case for the explain
+// engine (OL-723).
+const MAIL = any(/\bmessages?\b/, /\be-?mails?\b/, /\bmails?\b/, /nachrichten/);
+const HELD = any(
+  /\bheld\b/, /\bon\s+hold\b/, /\bpending\b/, /\bqueued\b/, /holding\s+queue/, /\bquarantin\w*/,
+  /\bundelivered\b/, /(?:could|can)\s*not\s+be\s+delivered/, /not\s+(?:been\s+)?delivered/,
+  /zurückgehalten/, /angehalten/, /in\s+quarantäne/, /nicht\s+zugestellt/,
+);
+// "restored" (the service is restored) is a status, not an ask: whole words only.
+const RELEASE_ASK = any(
+  /\brelease\b/, /\brestore\b/, /\brecover\b/, /\bretrieve\b/,
+  /freigeben/, /wiederherstellen/, /\bwieder\s+her\b/, /\babrufen\b/,
+);
+// Microsoft's own quarantine portal sends genuine release mails.
+const QUARANTINE_SITE = /security\.microsoft\.com(?![\w@:-]|\.\w)/.source;
+const OTHER_MAIL_LINK = `https?:\\/\\/(?!${GENUINE_SITE}|${QUARANTINE_SITE})`;
+
+/**
+ * Flags mail that says messages are held or undelivered (within 60 chars of the
+ * word message/mail, same sentence) and asks to release or restore them with a
+ * link right next to the ask, when the message has a link that is not the
+ * brand's own site. "Delayed mail will arrive automatically" stays clean.
+ */
+export const HELD_MESSAGES_LURE = new RegExp(
+  `^(?=[\\s\\S]*https?:\\/\\/)${has(OTHER_MAIL_LINK)}` +
+    `${has(`(?:${MAIL}[^.!?\\n]{0,60}${HELD}|${HELD}[^.!?\\n]{0,30}${MAIL})`)}` +
+    `[\\s\\S]*?${nearLink(RELEASE_ASK)}`,
+  'i',
+);
