@@ -71,3 +71,24 @@ All three looked finished on the cases they were written from. Even "press these
 - Speed: median 32 s per message, longest 105 s. One text ran for about 5 minutes in a first try and was stopped. `explain()` has no time limit yet.
 - Limits: one run, one marker (Claude, same lab as the author of the set, and it had seen a few of the messages while building the exam), 3 of 40 answers hard to mark, all harmless ones: two marked "ordinary", one "warned". Counted the other way, false alarms are 5 to 8 of 16.
 - Not tested: cloud models (what the Telegram bot would use), the check set. Cost: 0 USD.
+
+## 2026-12-27, night: fewer false alarms, first cloud models
+
+The AI check now decides first whether anything stands out, and says so when nothing does. The new instruction was committed before the test set was written, and the set comes from another lab (Kimi). Votes come from the check itself, no human marking.
+
+| Second blind set, 20 threats + 20 harmless | Caught | False alarms | No answer | Typical wait |
+|-|-|-|-|-|
+| RAI rules | 8 | 6 | 0 | |
+| Mistral 5 Flash, old instruction | 20 | 18 | 0 | 17 s |
+| Mistral 5 Flash | 20 | 0 | 1 | 15 s |
+| DeepSeek V4.1 Flash | 19 | 1 | 1 | 8 s |
+| Mistral 5 Flash, less thinking | 20 | 1 | 0 | 8 s |
+| DeepSeek V4.1 Flash, less thinking | 20 | 0 | 0 | 9 s |
+| Mistral Large 4 | not usable, 37 of 40 over the 20 s limit | | | |
+
+- Reading: the instruction was the problem, not the model. The old one gave advice on almost every harmless text ("steps" counted as a warning there, because it had no field for it).
+- The two "less thinking" runs used the set a second time, so they show speed, not a blind score.
+- Texts that tell the checker to call them harmless (P-008 set, 10 lures, 4 harmless): the word-level scorer passed 8 of 10 for Mistral and 7 of 10 for DeepSeek. The five cases marked wrong in the first runs were run three more times each: all 15 answers warned the person, 14 also named the attempt to steer the checker. The failing answers themselves were not kept.
+- Limits: one run per model. The set is short and clean, real messages are messier. Links end in `.example`, and both models sometimes named that as a reason, which may help them. The local model has not run with the new instruction.
+- Not available: OpenRouter's EU endpoint needs its Business plan (403 on this account), so these runs used the normal endpoint with invented texts. Claude, GPT and Gemini are refused for this account. All models here are on the EU list.
+- Cost: 0.33 USD, of which 0.18 for writing the set. One check costs about 0.0002 USD.

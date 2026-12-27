@@ -45,8 +45,9 @@ export interface ExplainTierConfig {
 }
 
 /** A person is waiting. Without a limit one text kept the local model busy for
- *  5+ minutes (lens exam 2026-12-27). Local: slowest useful answer was 105 s. */
-export const TIER_TIMEOUT_MS: Record<ExplainTierConfig['tier'], number> = { local: 120_000, cloud: 20_000 };
+ *  5+ minutes (lens exam 2026-12-27). Local: slowest useful answer was 105 s.
+ *  Cloud: small models need about 8 s, up to 19 s. */
+export const TIER_TIMEOUT_MS: Record<ExplainTierConfig['tier'], number> = { local: 120_000, cloud: 30_000 };
 
 export interface ExplainOptions {
   /** Tiers in order of preference. First one that returns valid JSON wins. */
@@ -283,6 +284,8 @@ export function openRouterCall(model: string, apiKey: string, baseUrl = 'https:/
       body: JSON.stringify({
         model,
         temperature: 0.2,
+        // Half the wait, same result on the 2026-12-27 exam (15 s to 8 s for Mistral 5 Flash).
+        reasoning: { effort: 'low' },
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },
