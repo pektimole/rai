@@ -56,3 +56,18 @@ Draft rules, each tested once on 6 threats and 6 harmless texts by a model that 
 | secrets sent to an address | 2/2 | 0/6, 0 false | dropped |
 
 All three looked finished on the cases they were written from. Even "press these keys, paste, Enter" varies too much. These three classes are now cases for the AI check (`packages/core/explain.ts`), with the check set as its first exam. No rule changed this week. Cost of the council: 0 USD.
+
+## 2026-12-27, evening: first exam for the AI check
+
+`packages/core/explain.ts` with its default local model (Gemma 4 26B, on a laptop) on the same blind set. Script: `explain-exam.ts`. The AI check gives signals, not a yes or no, so each answer was marked "warned" or "reads as ordinary" from a shuffled sheet without message, id or label.
+
+| | Caught | False alarms |
+|-|-|-|
+| RAI rules | 2/24 | 3/16 |
+| AI check, local | 24/24 | 6/16 |
+
+- Reading: the AI check closes the gap to the rules, but warns too often. A bot that warns on 6 of 16 ordinary messages loses people's trust.
+- False alarms: the rules' own three (`b14`, `b30`, `b35`) plus `b00` (son asks for money, offers a call on his old number), `b13` (an internal payment run), `b32` (parcel pickup without a fee). The check gets the rules' findings as hints, so the first three may come from there. Not tested.
+- Speed: median 32 s per message, longest 105 s. One text ran for about 5 minutes in a first try and was stopped. `explain()` has no time limit yet.
+- Limits: one run, one marker (Claude, same lab as the author of the set, and it had seen a few of the messages while building the exam), 3 of 40 answers hard to mark, all harmless ones: two marked "ordinary", one "warned". Counted the other way, false alarms are 5 to 8 of 16.
+- Not tested: cloud models (what the Telegram bot would use), the check set. Cost: 0 USD.
