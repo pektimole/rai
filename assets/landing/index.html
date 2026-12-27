@@ -36,13 +36,45 @@ window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(p
 <div class="sigs"><div><span class="pin">[1]</span> white text: you never see it</div><div><span class="pin">[2]</span> written to your AI, not to you</div><div><span class="pin">[3]</span> asks to send your data out</div><div style="color:var(--mute)">3 of 3 signals. your call _</div></div>
 </div>
 <div class="hero-foot"><p>Faces, voices, bosses, banks: all fakeable now. Your agents browse, shop and pay. RAI reads what reaches you and your AI first, and tells you what smells off. You make the call.</p>
-<div style="display:flex;flex-direction:column;gap:12px"><a class="btn" href="#access">Join the skeptics ›</a><a class="ulink" href="https://t.me/RAISecuritybot">or forward any message to RAI</a></div></div>
+</div>
+<div class="doors" id="doors">
+<h2 class="ant" id="doors-h">Where do you want RAI?</h2>
+<div class="door-list" role="group" aria-labelledby="doors-h">
+<button class="door" type="button" aria-pressed="true" data-href="https://t.me/RAISecuritybot" data-cta="Text RAI on Telegram ›" data-note="Forward any message. No RAI account needed."><span><b>In Telegram</b><small>forward a message</small></span><i>open</i></button>
+<button class="door" type="button" aria-pressed="false" data-href="/guide" data-cta="Read the free guide ›" data-note="Set up your own AI, step by step."><span><b>With my own AI</b><small>on my computer</small></span><i>open</i></button>
+<button class="door" type="button" aria-pressed="false" data-door="phone" data-note="Share any message with RAI from your phone. Not built yet."><span><b>On my phone</b><small>WhatsApp, mail, SMS</small></span><i>waitlist</i></button>
+<button class="door" type="button" aria-pressed="false" data-door="browser" data-note="A new version for your browser is planned."><span><b>In my browser</b><small>ChatGPT, Claude, Gemini</small></span><i>waitlist</i></button>
+<button class="door" type="button" aria-pressed="false" data-door="agents" data-note="RAI inside your agents and coding tools. Planned."><span><b>In my agents</b><small>MCP, coding tools</small></span><i>waitlist</i></button>
+</div>
+<div class="door-go">
+<p class="mono" id="door-note" aria-live="polite">Forward any message. No RAI account needed.</p>
+<a class="btn" id="door-cta" href="https://t.me/RAISecuritybot">Text RAI on Telegram ›</a>
+<form name="door-waitlist" id="door-form" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+<input type="hidden" name="form-name" value="door-waitlist"><input type="hidden" name="door" id="door-field" value=""><p class="vh"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<label class="vh" for="door-email">Email</label><input class="field" id="door-email" type="email" name="email" placeholder="your@email _" autocomplete="email" required>
+<button class="btn" type="submit">Tell me when it's ready ›</button>
+<p class="msg mono" role="status">one email when this door opens. no newsletter.</p>
+</form>
+</div>
+</div>
+</section>
+<section class="wrap next" aria-label="What to do next">
+<div><h2 class="ant">Not sure?<br>Send it to RAI.</h2><p>See what's off, and what to do next.</p></div>
+<div class="card">
+<div class="lab">example message</div>
+<p class="q">Your bank account will be locked today. Confirm your login here: https://account-check.example/login</p>
+<div class="lab">what RAI answers</div>
+<p><b>Looks like: a fake bank alert.</b></p>
+<p><b>What gave it away</b></p><ul><li>an alarm about your account</li><li>a link to tap</li></ul>
+<p><b>What to do now</b></p><ol><li>Do not tap and do not reply.</li><li>Open your banking app yourself, or call the number on your card.</li><li>Forward it to your bank and delete it.</li></ol>
+<p class="call"><b>A signal, not a verdict. You decide.</b></p>
+</div>
 </section>
 <div class="band ant" aria-hidden="true"><span>&nbsp;Nice try, scammer ✕ Your boss never called ✕ Agents don't ask ✕ Trust no pixel ✕ Ride it anyway ✕ Nice try, scammer ✕ Your boss never called ✕ Agents don't ask ✕ Trust no pixel ✕ Ride it anyway ✕&nbsp;</span></div>
 <section class="wrap proof" aria-label="Proof">
 <div class="stat"><b>45/49</b><p>prompt-injection samples caught by the free local scanner, with 0 false alarms on 24 clean samples.</p><small>own benchmark, Dec 2026</small></div>
 <div class="stat"><b>9</b><p>guardrail flags across 1,000+ hijacked agent sessions. Intent checks miss what action checks catch.</p><small>OALABS, 2026</small></div>
-<div class="stat"><b>0</b><p>accounts needed. The browser scanner runs on your device. Nothing leaves unless you forward it.</p><small>free tier</small></div>
+<div class="stat"><b>0</b><p>accounts needed. The local scanner runs on your device. Nothing leaves unless you forward it.</p><small>free tier</small></div>
 </section>
 <section class="wrap jabs" id="how" aria-label="Three things you can do today">
 <h2 class="ant">Three jabs. Today.</h2>
@@ -85,7 +117,7 @@ window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(p
 <section class="wrap sec" id="pricing" style="border-top:1px solid var(--line)" aria-label="Pricing">
 <div class="prices">
 <div><h2 class="ant" style="margin:0;font-size:clamp(56px,6vw,88px);line-height:.9">Free at the core.</h2><p class="mono" style="font-size:14px;color:var(--mute)">no account for the free tier. pro is early access.</p></div>
-<div class="price"><span class="mono" style="font-weight:700">FREE</span><b>€0</b><span class="mono" style="font-size:13px;opacity:.75">forever</span><ul><li>local scanner</li><li>chrome extension + telegram bot</li><li>no account</li></ul></div>
+<div class="price"><span class="mono" style="font-weight:700">FREE</span><b>€0</b><span class="mono" style="font-size:13px;opacity:.75">forever</span><ul><li>local scanner</li><li>telegram bot</li><li>no account</li></ul></div>
 <div class="price hi"><span class="mono" style="font-weight:700">PRO · early access</span><b>€0.99</b><span class="mono" style="font-size:13px;opacity:.75">per month</span><ul><li>local + multi-model check</li><li>all surfaces</li><li>sources for every signal</li></ul></div>
 <div class="price"><span class="mono" style="font-weight:700">BYOK</span><b>€0</b><span class="mono" style="font-size:13px;opacity:.75">bring your own key</span><ul><li>pro features</li><li>your API keys</li><li>zero data to us</li></ul></div>
 </div></section>
@@ -105,6 +137,10 @@ window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(p
 ╰─R(AI)─╯</pre><span>withrai.xyz · go@withrai.xyz · <a href="/llms.txt">/llms.txt</a></span></div>
 <nav aria-label="Footer"><a href="/busted/">busted</a><a href="/check">check</a><a href="/guide">own your AI</a><a href="/open">open</a></nav>
 </footer><script>
+(function(){var doors=document.querySelectorAll('.door'),cta=document.getElementById('door-cta'),form=document.getElementById('door-form'),note=document.getElementById('door-note'),field=document.getElementById('door-field'),msg=form.querySelector('.msg'),info=msg.textContent;
+doors.forEach(function(d){d.addEventListener('click',function(){doors.forEach(function(x){x.setAttribute('aria-pressed',String(x===d))});
+var wait=!!d.dataset.door;note.textContent=d.dataset.note;form.hidden=!wait;cta.hidden=wait;msg.textContent=info;
+if(wait){field.value=d.dataset.door}else{cta.href=d.dataset.href;cta.textContent=d.dataset.cta}})})})();
 document.querySelectorAll('form[data-netlify]').forEach(function(f){f.addEventListener('submit',function(ev){ev.preventDefault();var b=f.querySelector('button');var msg=f.querySelector('.msg');
 fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()})
 .then(function(r){if(!r.ok)throw 0;msg.textContent='You are on the list. We will be in touch.';f.reset()})
