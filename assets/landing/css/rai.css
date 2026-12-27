@@ -155,3 +155,7 @@ a{color:inherit}img,svg{max-width:100%}
 .next .card p{margin:8px 0;font-size:16px;color:var(--fg)}.next .card .q{margin-bottom:22px;overflow-wrap:anywhere}
 .next ul,.next ol{margin:0 0 14px;padding-left:22px}.next .card .call{border-top:1px solid var(--line);padding-top:14px;margin:0}
 @media (max-width:900px){.picks{grid-template-columns:1fr;gap:8px}.next{grid-template-columns:1fr;gap:24px;padding-bottom:56px}.send .btn,.next>div>.btn{width:100%;text-align:center}}
+/* legal + privacy (2026-12-27) */
+.legal{max-width:none;padding-bottom:96px}.legal>*{max-width:760px}.legal h1{margin:14px 0 24px;font-size:clamp(56px,9vw,130px);line-height:.95;max-width:none}.legal h2{margin:52px 0 14px;font-size:clamp(30px,3.4vw,44px);line-height:1.1}
+.legal p,.legal li{font-size:17px;line-height:1.6;color:var(--sub)}.legal .big{font-size:clamp(20px,2vw,24px);line-height:1.45;color:var(--fg);font-weight:500}.legal ul{padding-left:20px;margin:0}.legal li{margin-bottom:10px}.legal b{color:var(--fg)}
+mark.open{background:var(--acid);color:var(--ink);padding:0 5px}
