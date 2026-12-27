@@ -9,6 +9,7 @@ Find a threat, keep it as a test, teach RAI, prove it on messages nobody tuned f
 | `votes/<set>/<member>.jsonl` | One council member's answers |
 | `score.ts` | Counts catches + false alarms, shows who saw what RAI missed |
 | `judge-ollama.mjs` | Council seat for a local model, free |
+| `judge-explain.ts` | The explain engine (`packages/core/explain.ts`) as a seat: runs the real door answer, steps = warning, no model answer = no vote. Local model free, cloud needs opt-in + key |
 | `judge-openrouter.mjs` | Council seats for outside frontier models, needs a key, stops at a spend limit |
 | `HISTORY.md` | One line per week |
 
@@ -17,6 +18,8 @@ Find a threat, keep it as a test, teach RAI, prove it on messages nobody tuned f
     npm run build -w @rai/core
     npx tsx packages/redteam/lens/score.ts
     npx tsx packages/redteam/lens/score.ts --set packages/redteam/lens/sets/blind-2026-12-24.yaml --votes packages/redteam/lens/votes/blind-2026-12-24
+    npx tsx packages/redteam/lens/judge-explain.ts packages/redteam/lens/sets/check-2026-12-27.yaml packages/redteam/lens/votes/check-2026-12-27
+    npx tsx packages/redteam/lens/score.ts --set packages/redteam/lens/sets/check-2026-12-27.yaml --votes packages/redteam/lens/votes/check-2026-12-27
     cd packages/redteam/lens && node judge-ollama.mjs field-set.yaml votes/field-<date> qwen3:8b
 
 ## Rules
