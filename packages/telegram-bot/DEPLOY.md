@@ -22,8 +22,9 @@ Off as long as `RAI_AI_CHECK_URL` is not in the bot's `.env`. Before switching i
 
 1. The key's OpenRouter account has EU in-region routing (Business plan). The bot tells people "Mistral in the EU": without it the relay gets 403 and every AI check fails. Do not point the relay at the normal endpoint to get around that: people would be told something untrue.
 2. The relay runs next to the bot: `node packages/core/dist/explain-relay.js` as its own user service, `OPENROUTER_API_KEY` in its own env file, not in the bot's.
-3. The website's privacy page names the AI check, Mistral and OpenRouter.
-4. `RAI_AI_CHECK_URL=http://127.0.0.1:8787` in the bot's `.env`, restart, test with an invented message.
+3. Model and wording match. Open decision (2026-12-28): Mistral 5 Flash is a preview model without a no-storage option in the EU, so with the no-storage rule in `openRouterCall` it does not answer. The bot's text (`AI_COPY`) must name the model and place really used.
+4. The website's privacy page names the AI check, Mistral and OpenRouter.
+5. `RAI_AI_CHECK_URL=http://127.0.0.1:8787` in the bot's `.env`, restart, test with an invented message.
 
 Off again: remove the line, restart.
 

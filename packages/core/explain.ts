@@ -286,6 +286,10 @@ export function openRouterCall(model: string, apiKey: string, baseUrl = 'https:/
         temperature: 0.2,
         // Half the wait, same result on the 2026-12-27 exam (15 s to 8 s for Mistral 5 Flash).
         reasoning: { effort: 'low' },
+        // Only providers that neither store nor train on the text. No such provider for
+        // a model = the request fails, on purpose. Preview models are the trap here:
+        // Mistral 5 Flash may be trained on when used directly (found 2026-12-28).
+        provider: { zdr: true, data_collection: 'deny' },
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },

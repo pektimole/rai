@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { explain, extractJson, dailyCap, renderExplain, type ModelCall } from './explain.js';
+import { explain, extractJson, dailyCap, openRouterCall, renderExplain, type ModelCall } from './explain.js';
 
 const stub = (reply: string): ModelCall => async () => reply;
 const fail: ModelCall = async () => {
@@ -149,5 +149,22 @@ describe('stands_out and time limit (2026-12-27)', () => {
     });
     expect(r.model).toBe('next');
     expect(stopped).toBe(true);
+  });
+});
+
+describe('openRouterCall', () => {
+  it('never allows a provider that stores or trains on the text', async () => {
+    const real = globalThis.fetch;
+    let body: { provider?: unknown } = {};
+    globalThis.fetch = (async (_u: string, o: RequestInit) => {
+      body = JSON.parse(String(o.body));
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] }));
+    }) as typeof fetch;
+    try {
+      await openRouterCall('m', 'k')({ system: 's', user: 'u' });
+    } finally {
+      globalThis.fetch = real;
+    }
+    expect(body.provider).toEqual({ zdr: true, data_collection: 'deny' });
   });
 });
