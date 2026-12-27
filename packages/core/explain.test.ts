@@ -116,3 +116,38 @@ describe('explain engine', () => {
     expect(text).toContain('Du entscheidest.');
   });
 });
+
+describe('stands_out and time limit (2026-12-27)', () => {
+  const one = (reply: string, extra = {}) => ({ tiers: [{ tier: 'local' as const, model: 'm', call: stub(reply), ...extra }] });
+
+  it('ordinary text: no steps, and the reply does not say something stands out', async () => {
+    const r = await explain({ content: 'See you at 7' }, one('{"stands_out":false,"notices":["No link, no request for money"],"steps":["Worry anyway"],"lang":"en"}'));
+    expect(r.stands_out).toBe(false);
+    expect(r.steps).toEqual([]);
+    const text = renderExplain(r);
+    expect(text).toContain('Nothing stands out to me. That does not mean it is safe.');
+    expect(text).not.toContain('What stands out');
+  });
+
+  it('a model that leaves the field out: steps decide', async () => {
+    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":["b"]}'))).stands_out).toBe(true);
+    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":[]}'))).stands_out).toBe(false);
+  });
+
+  it('no model: nobody looked, so it says neither', async () => {
+    expect((await explain({ content: 'See you at 7' }, { tiers: [] })).stands_out).toBeNull();
+  });
+
+  it('gives up on a slow tier, stops its request and asks the next one', async () => {
+    let stopped = false;
+    const slow: ModelCall = ({ signal }) => new Promise(() => signal?.addEventListener('abort', () => (stopped = true)));
+    const r = await explain({ content: 'x' }, {
+      tiers: [
+        { tier: 'local', model: 'slow', call: slow, timeoutMs: 20 },
+        { tier: 'local', model: 'next', call: stub('{"stands_out":true,"notices":["a"],"steps":["b"]}') },
+      ],
+    });
+    expect(r.model).toBe('next');
+    expect(stopped).toBe(true);
+  });
+});
