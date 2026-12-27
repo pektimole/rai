@@ -15,6 +15,7 @@
  */
 
 import { rayScan } from '@rai/core';
+import { spellOutLinks } from './links.js';
 import { recordScan } from './stats.js';
 import { classify, formatFinding, langFrom, type Lang, type PatternId } from './scam-signals.js';
 
@@ -42,7 +43,7 @@ export async function scanForChat(text: string, chatId: number, languageCode?: s
 
   const p0 = await rayScan({
     source: { channel: 'telegram', pipeline_stage: 'ingest', is_forward: true },
-    payload: { type: 'text', content: text },
+    payload: { type: 'text', content: spellOutLinks(text) },
     context: { session_id: `tg:${chatId}`, host_environment: 'api' },
   });
 
