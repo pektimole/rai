@@ -23,6 +23,10 @@ const hash = (s: string) => createHash('sha256').update(`exam:${s}`).digest('hex
 
 if (cmd === 'run') {
   const model = c ?? DEFAULT_LOCAL_MODEL;
+  // explain() has no time limit of its own: on 2026-12-27 one text kept the local model busy for 5+ minutes.
+  // After 3 minutes the tier counts as failed and explain() falls back to the rules, as it would for a user.
+  const plainFetch = globalThis.fetch;
+  globalThis.fetch = (u, o) => plainFetch(u, { ...o, signal: AbortSignal.timeout(180_000) });
   const done = new Set(read(b).map((x) => x.id));
   for (const i of loadSet(a).filter((x) => !done.has(x.id))) {
     const t0 = Date.now();
