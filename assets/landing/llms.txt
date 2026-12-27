@@ -1,6 +1,6 @@
 # RAI
 
-> Personal ambient AI security. RAI reads what reaches you and your AI first (messages, pages, files, agent actions) and shows signals, not verdicts. Free at the core; the company keeps nothing about the user.
+> Your personal trust layer, in a world shared with AI. RAI helps you see what's off in a message or text and what to do next. Signals, not verdicts. Free at the core; the company keeps nothing about the user.
 
 Every page on this site is served the same to people and to machines. Library pages have a markdown twin at the same path with .md.
 
