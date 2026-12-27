@@ -8,6 +8,7 @@ Find a threat, keep it as a test, teach RAI, prove it on messages nobody tuned f
 | `sets/blind-<date>.yaml` | Fresh messages by a model that never saw RAI's rules or older sets |
 | `votes/<set>/<member>.jsonl` | One council member's answers |
 | `score.ts` | Counts catches + false alarms, shows who saw what RAI missed |
+| `explain-exam.ts` | The AI check (`core/explain.ts`) sits the same exam, answers are marked blind |
 | `judge-ollama.mjs` | Council seat for a local model, free |
 | `judge-explain.ts` | The explain engine (`packages/core/explain.ts`) as a seat: runs the real door answer, steps = warning, no model answer = no vote. Local model free, cloud needs opt-in + key |
 | `judge-openrouter.mjs` | Council seats for outside frontier models, needs a key, stops at a spend limit |
