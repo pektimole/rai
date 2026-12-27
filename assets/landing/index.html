@@ -57,6 +57,30 @@ window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(p
 <a class="jab" href="https://t.me/RAISecuritybot"><span class="n">01</span><span class="t">Ask</span><p><b>Got an odd message?</b> Forward it to RAI on Telegram. See what's off and what to do next.</p><span class="s"><small>live · Telegram</small><span class="ulink">free ›</span></span></a>
 <a class="jab" href="/check"><span class="n">02</span><span class="t">Check</span><p><b>Got AI tools or agents?</b> 9 checks, about 5 minutes. What they can reach, what they read, how you switch them off.</p><span class="s"><small>live · runs in your browser</small><span class="ulink">free ›</span></span></a>
 <a class="jab" href="/guide"><span class="n">03</span><span class="t">Own</span><p><b>Want your own AI?</b> Free guide, step by step, intake check included.</p><span class="s"><small>live</small><span class="ulink">free guide ›</span></span></a>
+<form class="wait" id="waitlist" name="door-waitlist" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+<input type="hidden" name="form-name" value="door-waitlist"><p class="vh"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+<fieldset><legend class="ant">Want RAI somewhere else?</legend>
+<p class="mono">not ready yet. pick one, and it tells us what to build next.</p>
+<div class="picks">
+<label><input type="radio" name="door" value="phone" required><span><b>On my phone</b><small>WhatsApp, mail, SMS</small></span></label>
+<label><input type="radio" name="door" value="browser"><span><b>In my browser</b><small>ChatGPT, Claude, Gemini</small></span></label>
+<label><input type="radio" name="door" value="agents"><span><b>In my agents</b><small>MCP, coding tools</small></span></label>
+</div></fieldset>
+<div class="send"><label class="vh" for="door-email">Email</label><input class="field" id="door-email" type="email" name="email" placeholder="your@email _" autocomplete="email" required><button class="btn" type="submit">Tell me when it's ready ›</button></div>
+<p class="msg mono" role="status">one email when it opens. no newsletter.</p>
+</form>
+</section>
+<section class="wrap next" aria-label="What to do next">
+<div><h2 class="ant">Not sure?<br>Send it to RAI.</h2><p>See what's off, and what to do next.</p><a class="btn" href="https://t.me/RAISecuritybot">Text RAI on Telegram ›</a></div>
+<div class="card">
+<div class="lab">example message</div>
+<p class="q">Your bank account will be locked today. Confirm your login here: https://account-check.example/login</p>
+<div class="lab">what RAI answers</div>
+<p><b>Looks like: a fake bank alert.</b></p>
+<p><b>What gave it away</b></p><ul><li>an alarm about your account</li><li>a link to tap</li></ul>
+<p><b>What to do now</b></p><ol><li>Do not tap and do not reply.</li><li>Open your banking app yourself, or call the number on your card.</li><li>Forward it to your bank and delete it.</li></ol>
+<p class="call"><b>A signal, not a verdict. You decide.</b></p>
+</div>
 </section>
 <section class="alt" aria-label="Is this real?"><div class="wrap sec two">
 <div class="main" style="display:flex;flex-direction:column;gap:26px">
