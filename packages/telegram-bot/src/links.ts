@@ -5,6 +5,9 @@
  * leave the https:// out. The link rules (here and in core) look for https://, so
  * these addresses are spelled out before the scan. The text is only changed in
  * memory for matching, the reply never quotes it.
+ *
+ * Identical copies live in packages/telegram-bot/src, packages/extension/src/shared
+ * and packages/mobile-pwa/src/scanner (a redteam test compares them) [P-024, 2026-12-28].
  */
 
 // Endings that are rarely an ordinary word after a full stop.
