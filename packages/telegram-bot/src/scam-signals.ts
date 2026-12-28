@@ -53,12 +53,20 @@ export interface ScamFinding {
   signals: SignalKey[];
 }
 
+// A request for money in words. A sum on its own is not one (see AMOUNT below).
+const MONEY_ASK =
+  /(\btransfer\b|\bwire\b|send (me )?(some )?money|\bpay (the|this|it|me)\b|payment|[üu]berweis\w*|geld (schicken|senden|leihen|[üu]berweisen)|kannst du (mir )?(kurz )?\w* ?(zahlen|bezahlen|[üu]berweisen)|rechnung (bezahlen|begleichen)|\bbizum\b|transferencia)/i;
+const AMOUNT = String.raw`(\d+[.,]?\d*\s?(€|eur\b|euro|\$|usd)|€\s?\d+)`;
+// A sum next to a word that asks for it: "50 € zahlen", "fee of $30", "brauche 200 €".
+const ASK_WORD = String.raw`(zahl|bezahl|[üu]berweis|schick|\bsend|\bpay|\bwire|transfer|brauch|\bneed|leih|\blend|borrow|\bclaim|abhol|auszahl|geb[üu]hr|\bfees?\b|deposit|kaution|vorkasse)`;
+const SUM_ASKED = new RegExp(`${ASK_WORD}[^.!?\\n]{0,25}${AMOUNT}|${AMOUNT}[^.!?\\n]{0,25}${ASK_WORD}`, 'i');
+
 // login_lure + bank_details_changed come from RAI P0 (core, OL-719), not from RX.
 const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'login_lure' | 'bank_details_changed' | 'breach_story' | 'breach_ask' | 'safe_account'>, RegExp> = {
   family_new_number:
     /(new (phone )?number|lost my phone|my phone (broke|is broken|died)|neue (handy)?nummer|handy (ist )?(kaputt|verloren|ins wasser)|mein altes handy|nuevo n[uú]mero|\bhi,? (mum|mom|dad)\b|\bhallo,? (mama|papa)\b|\bhola,? (mam[aá]|pap[aá])\b)/i,
-  money_request:
-    /(\btransfer\b|\bwire\b|send (me )?(some )?money|\bpay (the|this|it|me)\b|payment|[üu]berweis\w*|geld (schicken|senden|leihen|[üu]berweisen)|kannst du (mir )?(kurz )?\w* ?(zahlen|bezahlen|[üu]berweisen)|rechnung (bezahlen|begleichen)|\bbizum\b|transferencia|\d+[.,]?\d*\s?(€|eur\b|euro|\$|usd)|€\s?\d+)/i,
+  // Shown as "a request for money"; the weak patterns below also need MONEY_ASK or SUM_ASKED.
+  money_request: new RegExp(`${MONEY_ASK.source}|${AMOUNT}`, 'i'),
   gift_cards:
     /(gift ?cards?|itunes card|google play (card|karte)|amazon (gift|gutschein)|gutschein(e|karten)?\b|paysafe|steam (card|karte)|apple (gift )?card|tarjeta regalo)/i,
   code_request:
@@ -158,6 +166,12 @@ export function classify(
   const clearLink = RX.link.test(spellOutLinks(text, 'path')) || has('short_link');
   // Parcels and prizes are everyday topics too: an ordinary shop name is not a link to worry about.
   const oddLink = RX.link.test(spellOutLinks(text, 'odd')) || has('short_link');
+  // P-024: "Ich komme sofort ... kostet 10 €" and "im Lotto 5 € gewonnen" were flagged.
+  // In the two weak patterns a sum alone is a price or a story: it counts as an ask
+  // only in words ("50 € zahlen", "fee of $30") or next to a link. The stronger
+  // stories above (new number, boss, parcel) keep counting any sum.
+  const asked = MONEY_ASK.test(text) || SUM_ASKED.test(text) || has('gift_cards') || has('code_request');
+  const weakPay = asked || (has('money_request') && clearLink);
   let pattern: PatternId | null = null;
 
   if (has('agent_instructions')) pattern = 'hidden-instructions-for-agents';
@@ -169,8 +183,8 @@ export function classify(
   else if (has('bank_account_alert') && (anyLink || has('urgency') || has('code_request'))) pattern = 'fake-bank-verify-1h';
   else if (has('boss_pressure') && pay) pattern = 'boss-voice-note';
   else if (has('parcel') && (oddLink || has('money_request'))) pattern = 'parcel-fee';
-  else if (has('prize_or_crypto') && (oddLink || pay)) pattern = 'prize-or-investment';
-  else if ([has('urgency'), pay, clearLink, has('short_link')].filter(Boolean).length >= 2) pattern = 'pressure-and-payment';
+  else if (has('prize_or_crypto') && (oddLink || asked)) pattern = 'prize-or-investment';
+  else if ([has('urgency'), weakPay, clearLink, has('short_link')].filter(Boolean).length >= 2) pattern = 'pressure-and-payment';
   else if (has('family_new_number')) pattern = 'hi-mum-new-number';
 
   return { pattern, signals: [...s] };
