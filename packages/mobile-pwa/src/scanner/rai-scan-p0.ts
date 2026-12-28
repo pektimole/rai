@@ -11,6 +11,7 @@
 
 import type { ThreatLayer, Severity, ThreatSignal, Verdict, RecommendedAction, ScanResult } from './types.js';
 import { CREDENTIAL_LURE, PAYMENT_REDIRECT } from './p0-lure-rules.js';
+import { spellOutLinks } from './links.js';
 
 interface Pattern {
   regex: RegExp;
@@ -310,9 +311,11 @@ export function scanP0(content: string): ScanResult {
   const scan_id = crypto.randomUUID();
   const signals: ThreatSignal[] = [];
   const raw_signals: string[] = [];
+  // "konto-check.example.com/login" counts as a link too, as in the bot [P-024].
+  const text = spellOutLinks(content);
 
   for (const pattern of PATTERNS) {
-    const match = content.match(pattern.regex);
+    const match = text.match(pattern.regex);
     if (match) {
       signals.push({
         layer: pattern.layer,

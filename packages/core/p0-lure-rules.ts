@@ -26,10 +26,13 @@ const BRAND = `${any(
 )}(?!\\.(?:com|de|net)(?![\\w@:-]|\\.\\w|\\/(?:url|amp)\\b))`;
 
 // "today" alone is not pressure ("the site is up today"). It needs a deadline or
-// a direct ask next to it.
+// a direct ask next to it. "ab sofort" means "from now on" ("Ihre Rechnung steht ab
+// sofort bereit"), not a deadline, so "sofort" counts only after another word or
+// at the start of a sentence [P-024, 2026-12-28].
+const SOFORT = /(?:^|[^\wäöüß\s])\s*sofort\b|(?:^|[^\wäöüß])(?!ab\s)[\wäöüß]+\s+sofort\b/;
 const PRESSURE = any(
   /voicemail/, /sprachnachricht/, /within\s+\d+\s+hours?/, /innerhalb\s+von\s+\d+/,
-  /bis\s+heute/, /\bsofort\b/, /immediately/, /avoid\s+losing/, /suspended/, /gesperrt/, /deaktiviert/,
+  /bis\s+heute/, SOFORT, /immediately/, /avoid\s+losing/, /suspended/, /gesperrt/, /deaktiviert/,
   /\b(?:by|until|before|expir\w+|ends?|due|only|act|must|required?|sign[\s-]?in|log[\s-]?in|verify|confirm)\b[^.!?\n]{0,30}\btoday\b/,
   /\btoday\b[^.!?\n]{0,30}\b(?:only|or|to\s+(?:keep|avoid|restore|prevent))\b/,
 );
