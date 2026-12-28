@@ -274,8 +274,9 @@ export function ollamaCall(model: string = DEFAULT_LOCAL_MODEL, baseUrl = 'http:
 }
 
 /** OpenRouter, EU routing (D3). The key belongs to the caller; RAI the
- *  company never sees it here. */
-export function openRouterCall(model: string, apiKey: string, baseUrl = 'https://eu.openrouter.ai/api/v1'): ModelCall {
+ *  company never sees it here. `only` pins the hosting provider, for surfaces
+ *  that name it to people. */
+export function openRouterCall(model: string, apiKey: string, baseUrl = 'https://eu.openrouter.ai/api/v1', only?: string[]): ModelCall {
   return async ({ system, user, signal }) => {
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
@@ -286,6 +287,10 @@ export function openRouterCall(model: string, apiKey: string, baseUrl = 'https:/
         temperature: 0.2,
         // Half the wait, same result on the 2026-12-27 exam (15 s to 8 s for Mistral 5 Flash).
         reasoning: { effort: 'low' },
+        // Only providers that neither store nor train on the text. No such provider for
+        // a model = the request fails, on purpose. Preview models are the trap here:
+        // Mistral 5 Flash may be trained on when used directly (found 2026-12-28).
+        provider: { zdr: true, data_collection: 'deny', ...(only ? { only } : {}) },
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },
