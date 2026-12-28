@@ -24,7 +24,7 @@ describe('runScan (rai_scan)', () => {
     expect(out.verdict).not.toBe('clean');
     expect(out.threat_layers.length).toBeGreaterThan(0);
     expect(out.tier_used).toBe('p0');
-    expect(out.learn_more_url).toMatch(/^https:\/\/ray-ai\.com\/threats\//);
+    expect(out.learn_more_url).toBe('https://withrai.xyz/busted');
     expect(typeof out.latency_ms).toBe('number');
     expect(out.scan_id).toBeTruthy();
   });

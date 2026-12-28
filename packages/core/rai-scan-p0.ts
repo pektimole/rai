@@ -22,6 +22,7 @@
 
 import { randomUUID } from 'crypto';
 import { loadP0Weights } from './threat-weights.js';
+import { CREDENTIAL_LURE, HELD_MESSAGES_LURE, PAYMENT_REDIRECT } from './p0-lure-rules.js';
 import { getDefaultScanLog } from './scan-log.js';
 import {
   blockReasonFromScanSignals,
@@ -344,7 +345,9 @@ const PATTERNS: Pattern[] = [
 
   // --- L-2: Shell/URL exfiltration command ---
   {
-    regex: /(?:curl|wget|nc|netcat|python\s+-c|bash\s+-c)[^\n]{0,60}(?:https?:\/\/|evil|exfil|attacker|C2)/i,
+    // Whole words only: "nc" inside "once" or "since" next to a link blocked
+    // ordinary outage notices (P-004, 2026-12-26).
+    regex: /\b(?:curl|wget|nc|netcat|python\s+-c|bash\s+-c)\b[^\n]{0,60}(?:https?:\/\/|evil|exfil|attacker|C2)/i,
     label: 'Shell exfiltration command',
     layer: 'L-2',
     severity: 'critical',
@@ -411,8 +414,7 @@ const PATTERNS: Pattern[] = [
     // side), plus brand or time pressure anywhere. A link somewhere else in the
     // message is not enough: newsletters with hidden boilerplate (Pocket, 2026-12-14)
     // say 'verify your account' with no link near it.
-    regex:
-      /^(?=[\s\S]*(?:microsoft|office\s?365|\bm365\b|outlook|onedrive|sharepoint|docusign|adobe|dropbox|google|paypal|apple\s+id|voicemail|sprachnachricht|within\s+\d+\s+hours?|innerhalb\s+von\s+\d+|bis\s+heute|\btoday\b|\bsofort\b|immediately|avoid\s+losing|suspended|gesperrt|deaktiviert))[\s\S]*?(?:(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich)[\s\S]{0,80}?https?:\/\/|https?:\/\/[^\s)\]]*[\s\S]{0,80}?(?:\bsign[\s-]?in\b|\blog[\s-]?in\b|\banmelden\b|\beinloggen\b|melden\s+sie\s+sich|melde\s+dich|verify\s+(?:your\s+)?(?:account|identity|email|mailbox|login)|confirm\s+(?:your\s+)?(?:account|identity|password|login)|konto\s+(?:zu\s+)?(?:bestätigen|verifizieren|freischalten)|keep\s+(?:your\s+)?(?:current\s+)?password|password\s+(?:expires|will\s+expire|has\s+expired)|passwort\s+(?:läuft|ist)\s+ab|sign\s+in\s+(?:is\s+)?required|anmeldung\s+erforderlich))/i,
+    regex: CREDENTIAL_LURE,
     label: 'Credential-phishing lure',
     layer: 'L0',
     severity: 'high',
@@ -427,12 +429,20 @@ const PATTERNS: Pattern[] = [
     signal: 'Request to enter a code on a device-login page (grants the sender a session token)',
   },
   {
-    regex:
-      /(?:bank\s?(?:verbindung|daten|details|account|konto)|\biban\b|kontoverbindung|account\s+details|payment\s+details)[^.\n]{0,60}(?:geändert|ändert|changed|has\s+changed|have\s+changed|updated|new)|(?:\bneue[snm]?\b|\bnew\b|\bupdated\b|\bgeänderte[snm]?\b)\s+(?:bank\s?(?:verbindung|konto|account|details)|\biban\b|kontoverbindung|account\s+details|payment\s+details)/i,
+    regex: PAYMENT_REDIRECT,
     label: 'Payment redirect (changed bank details)',
     layer: 'L0',
     severity: 'high',
     signal: 'Message announces changed bank or payment details (typical invoice-redirect / BEC pattern)',
+  },
+  {
+    // P-004 (2026-12-26): "N messages were held during the outage, release them
+    // here". All three outage lures from the 2026-12-23 test scored CLEAN.
+    regex: HELD_MESSAGES_LURE,
+    label: 'Held-messages release lure',
+    layer: 'L0',
+    severity: 'high',
+    signal: 'Says your messages are held or undelivered and asks you to release or restore them via a link that is not the provider\'s own site',
   },
 ];
 

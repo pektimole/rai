@@ -4,11 +4,11 @@
 RAI - AI Interaction Firewall
 
 ## Short Description (132 char max)
-Ambient protection for every AI interaction. Scans for prompt injection, credential leaks, and threats. 100% local, zero data sent.
+Ambient protection for every AI interaction. Finds prompt injection and leaked keys. Local, nothing sent unless you add a key.
 
 ## Detailed Description
 
-RAI is a browser extension that scans your AI conversations in real time for security threats. It runs entirely on your device with zero network calls.
+RAI is a browser extension that scans your AI conversations in real time for security threats. As installed, it runs entirely on your device and makes no network calls.
 
 **What it detects:**
 - Prompt injection attacks (jailbreaks, role overrides, instruction manipulation)
@@ -21,8 +21,9 @@ RAI is a browser extension that scans your AI conversations in real time for sec
 - Google Gemini (gemini.google.com)
 
 **Privacy first:**
-- Zero data leaves your device. All scanning uses local pattern matching.
-- No analytics, no telemetry, no external API calls.
+- As installed, no data leaves your device. Scanning uses local pattern matching.
+- Optional, off by default: a deeper check with your own Anthropic key, and alerts to your own Telegram bot. Then text or alerts go straight to them.
+- No analytics, no tracking.
 - Open source: https://github.com/pektimole/rai
 
 **Strict Mode:**

@@ -16,7 +16,7 @@ The Claude Code MCP connector is a zero-CAC distribution path that puts RAI in f
 | RAI ICP | Developer teams running AI agents with tool access |
 | Cost to reach them via MCP | One URL in `claude_desktop_config.json` or Claude Code settings |
 
-**Distribution mechanic:** A developer adds `rai` as a remote MCP server. Claude can now call `rai_scan`, `rai_actiongate_check`, etc. As tools in any conversation or agent loop. Every call = logged usage event = dashboard data = enterprise sales signal.
+**Distribution mechanic:** A developer adds `rai` as a remote MCP server. Claude can now call `rai_scan`, `rai_actiongate_check`, etc. As tools in any conversation or agent loop. Scans are counted without any link to the user (section 5).
 
 There is no funnel. The product is the distribution.
 
@@ -38,7 +38,7 @@ OL-404 is **inbound**: RAI *becoming* an MCP server that exposes its scan tools 
 [packages/core: rayScan (P0) + scanP1 (P1) + evaluateMcp (ActionGate)]
  │ logs
  ▼
-[ingest-server → scan-log → dashboard telemetry]
+[local scan-log: verdict only, no text, no user data (section 5)]
 ```
 
 ---
@@ -77,7 +77,7 @@ Four tools. Each maps directly to an existing RAI function.
  ],
  "explanation": "2-sentence plain-English: what was detected + why it matters.",
  "tier_used": "p0 | p1",
- "learn_more_url": "https://ray-ai.com/threats/L0  (dashboard deep-link for this layer)",
+ "learn_more_url": "https://withrai.xyz/busted",
  "latency_ms": 42
 }
 ```
@@ -90,7 +90,7 @@ Four tools. Each maps directly to an existing RAI function.
 
 ### 3.2 `rai_judge`
 
-**What:** Go/no-go gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
+**What:** Proceed / ask / stop gate. Same backend as `rai_scan` but output collapsed to a decision the caller acts on directly. For agent loops that need "should I proceed?" not a full diagnostic.
 
 **Maps to:** `scripts/rai-judge.py` logic over `rayScan()` + `scanP1()`. P0 fast-path; escalates to P1 when P0 confidence < 0.65. No BS Council (too slow for a pre-action gate).
 
@@ -109,15 +109,27 @@ Four tools. Each maps directly to an existing RAI function.
 {
  "verdict": "clean | flagged | blocked",
  "proceed": true,
+ "action": "proceed | ask | stop",
  "confidence": "0.0–1.0",
  "reason": "string: one line, why this verdict",
- "learn_more_url": "https://ray-ai.com/threats/L0"
+ "learn_more_url": "https://withrai.xyz/busted"
 }
 ```
 
 **Auth:** P0 free. P1 BYOK.
 
-**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `proceed`; if false, drops the content. Minimal payload, fast.
+**Use case:** Agent calls `rai_judge(content)` before injecting web content / tool results into context. Reads `action` and follows it. Minimal payload, fast.
+
+| `verdict` | `proceed` | `action` | What the agent does |
+|---|---|---|---|
+| `clean` | `true` | `proceed` | Continues. |
+| `flagged` | `false` | `ask` | Shows the user the `reason` and waits for their decision. |
+| `blocked` | `false` | `stop` | Drops the content. |
+
+- **Nobody there to ask** (cron job, background agent): on `ask`, the agent holds the content and reports it. It never continues on its own. Approval has to come from the user, never from the scanned content.
+- **Unknown verdict:** `action` is `stop` (fail closed).
+- **Older callers:** `proceed` is unchanged. A caller that reads only `proceed` still drops both flagged and blocked content.
+- **Limit:** `action` is advice to the calling agent. The server cannot enforce it; `rai_actiongate_check` with a server-side policy is the enforced gate for actions.
 
 ---
 
@@ -179,35 +191,31 @@ Four tools. Each maps directly to an existing RAI function.
 | `rai_actiongate_check` | Yes |, |, |
 | `/health` (HTTP) | Yes |, |, |
 
-**BYOK flow:** caller passes `X-Rai-Claude-Key: sk-ant-...` header. Server uses this key only for the P1 inference call. Never stored. Logged as key-hash only.
+**BYOK flow:** caller passes `X-Rai-Claude-Key: sk-ant-...` header. Server uses this key only for the P1 inference call. Never stored or logged, not even as a hash.
 
 **Why BYOK first:** zero marginal cost to RAI for P1 scans. Scales to any usage volume. Enterprise Pro token is the upgrade path once we have billing.
 
 ---
 
-## 5. Analytics Hook
+## 5. What Is Logged
 
-Every `rai_scan`, `rai_judge`, and `rai_actiongate_check` call is logged to the existing `ingest-server.ts` pipeline:
+Principle: the log is true, and it tells RAI nothing about the user.
 
-```
-POST /ingest/scan-event → ScanLogEntry → scan-log → dream-phase aggregation
-```
+Every scan (`rai_scan`, `rai_judge`) appends one line to a local file on the machine that runs the server, `~/.rai/scan-log/rai-scans.jsonl`. Nothing is sent to `ingest-server` or anywhere else.
 
-Telemetry fields captured per call (no content stored, hashed only):
+Written per scan:
 - `timestamp`
-- `scan_id`
+- `scan_id` (random)
 - `tier` (p0/p1)
-- `channel` (api: for MCP connector calls)
-- `verdict`
-- `confidence`
-- `recommended_action`
-- `threat_layers[]` (layer labels only, no matched text)
-- `host_environment`: `mcp-connector`
-- `key_hash` (SHA-256 of API key, for per-user cohort)
+- `channel`
+- `verdict`, `confidence`, `recommended_action`
+- `threat_layers[]` (layer, label, severity and rule names, no matched text)
 
-This is the **analytics dashboard** layer. Aggregate view = "X scan events this week, Y blocked, Z threats by layer." That table is the enterprise pitch artifact.
+Never written: message text or snippets, origin URL, session id, API key or a hash of it, IP address, or anything else that links scans to a person or an account.
 
-**Privacy:** No content stored. No origin_url stored (hash only). GDPR-safe by construction.
+Used for: improving the rules, and totals such as "X scans this week, Y blocked, Z threats by layer".
+
+**Open:** the file has no automatic deletion yet. A retention period is still to be decided.
 
 ---
 
@@ -216,7 +224,7 @@ This is the **analytics dashboard** layer. Aggregate view = "X scan events this 
 **Phase 1 (spike):** Node.js HTTP server on NanoClaw VPS (Hetzner). Single endpoint, no auth middleware, P0 only. One day to ship.
 
 ```
-Host: rai.nanoclaw.com (or rai.ray-ai.com)
+Host: <your-host> (no public address decided yet, see Q1)
 Transport: HTTP+SSE (MCP streamable transport)
 Port: 3848 (adjacent to ingest-server 3847)
 ```
@@ -229,13 +237,13 @@ Port: 3848 (adjacent to ingest-server 3847)
  "mcpServers": {
  "rai": {
  "type": "url",
- "url": "https://rai.ray-ai.com/mcp"
+ "url": "https://<your-host>/mcp"
  }
  }
 }
 ```
 
-Or via Claude Code settings: `Add MCP server → URL → https://rai.ray-ai.com/mcp`
+Or via Claude Code settings: `Add MCP server → URL → https://<your-host>/mcp`
 
 ---
 
@@ -249,7 +257,7 @@ Or via Claude Code settings: `Add MCP server → URL → https://rai.ray-ai.com/
 | README + Claude Code docs | Blog post + example config | Week 1 |
 | GitHub repo (public) | Open connector code, not core scans | OL-406 dependency |
 
-**Zero-CAC path:** Anthropic surfaces the MCP marketplace inside Claude Code settings. A security-aware developer adds RAI, uses it once on a real injection attempt, hits the dashboard → upgrade path.
+**Zero-CAC path:** Anthropic surfaces the MCP marketplace inside Claude Code settings. A security-aware developer adds RAI, uses it once on a real injection attempt, sees the result → upgrade path.
 
 ---
 
@@ -260,7 +268,7 @@ Or via Claude Code settings: `Add MCP server → URL → https://rai.ray-ai.com/
 Scope:
 - HTTP server with MCP streamable HTTP transport
 - `rai_scan` (P0 only) + `rai_judge` (P0 only) + `rai_actiongate_check` + `/health` HTTP endpoint
-- No auth, no telemetry
+- No auth, nothing sent onward
 - Ships to Hetzner, testable same day
 
 Value: proves the MCP registration flow + distribution hypothesis. Can be shown to a first customer.
@@ -270,11 +278,11 @@ Value: proves the MCP registration flow + distribution hypothesis. Can be shown 
 Scope:
 - All 3 MCP tools at full tier
 - BYOK P1 auth
-- Telemetry pipeline (ingest-server extension)
+- Totals from the local scan log (section 5, no user data)
 - Deployment config (Netlify or dedicated VPS)
 - Marketplace listing draft
 
-Value: shippable GTM artifact. Analytics dashboard starts populating from Day 1 of public launch.
+Value: shippable GTM artifact. Totals are available from Day 1 of public launch.
 
 **Recommendation: do Option A first.** The spike proves the MCP transport works and generates a URL Tim can paste into a conversation to demo. If it works in 4 hours, extend to Option B in the same sprint.
 
@@ -284,11 +292,11 @@ Value: shippable GTM artifact. Analytics dashboard starts populating from Day 1 
 
 | # | Question | Default if not answered |
 |---|---|---|
-| Q1 | Domain: `rai.ray-ai.com` vs `mcp.rai.dev` vs NanoClaw subdomain? | NanoClaw subdomain for spike |
+| Q1 | Public address? Only a domain we own, e.g. a subdomain of `withrai.xyz` | None: localhost only |
 | Q2 | Transport: SSE-only or streamable HTTP? | Streamable HTTP (Claude Code MCP connector default) |
 | Q3 | Rate limit for free P0 tier? | 100 req/day per IP, no token required |
 | Q4 | `rai_actiongate_check`: accept inline policy or only named policies? | Inline for v0 |
-| Q5 | Dashboard: existing app or new? | Existing ingest-server scan-log + dream-phase table |
+| Q5 | Dashboard: existing app or new? | Totals from the local scan log + dream-phase table, no per-user view |
 
 ---
 

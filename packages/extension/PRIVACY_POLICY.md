@@ -1,140 +1,77 @@
-# RAI Privacy Policy
+# RAI extension: privacy policy
 
-**Last updated:** 2026-04-15
-**Extension name:** RAI - AI Interaction Firewall
-**Extension ID:** gcjplnikihpnkakjkggaikhbdphlipon
-**Developer:** Tim-Ole Pek
+**Last updated:** 28 December 2026
+**Extension:** RAI - AI Interaction Firewall (ID `gcjplnikihpnkakjkggaikhbdphlipon`)
+**Describes:** version 0.4.0. An older version from the Chrome Web Store may do less.
 
----
+The bot and the website have their own page: [withrai.xyz/legal](https://withrai.xyz/legal).
 
-## Summary
+## In short
 
-RAI is a privacy-first AI interaction firewall. The Free tier operates entirely locally — no data leaves your device. The optional Pro tier (BYOK, user's own Anthropic API key) sends scanned message content to Anthropic via your key, for enhanced threat detection. RAI itself operates no servers, collects no analytics, and has no backend. Every network call is initiated by your configuration choice, not by us.
+- Checks run in your browser. As installed, the extension sends nothing to anyone.
+- Three things can send data. All three are off until you set them up: a check with your own Anthropic key, Telegram alerts, and result reporting.
+- Text you check with a right-click is kept in your browser, with the page title and address. It stays there until you remove the extension.
+- No analytics, no tracking, no ads. Nothing is sold.
 
----
+## What it reads
 
-## 1. Data Collection
-
-### Free tier (default)
-RAI collects **no data**. All threat scanning runs locally in your browser using regex pattern matching. No message content, URLs, or metadata is transmitted to any server, including ours.
-
-### Pro tier (BYOK — Bring Your Own Key, user opt-in)
-If you enter an Anthropic API key in the extension popup, RAI will:
-- Read the content of messages you type, paste, or receive on supported AI platforms (Claude.ai, ChatGPT, Gemini)
-- Send that content directly to Anthropic's API (`api.anthropic.com`) using **your** API key, for classification by Claude Haiku
-- Receive the classification result and render it as a warning overlay in your browser
-
-RAI **never** sees or proxies this traffic. The request goes directly from your browser to Anthropic using your key. RAI operates no servers.
-
-You enable this mode by choice. Remove the key from the popup at any time to return to Free tier behavior.
-
----
-
-## 2. Data Handling
-
-### Local processing (Free + Pro)
-- Message content is read from the active AI platform's DOM (only on supported domains, see Permissions)
-- Regex pattern matching runs in the extension's service worker
-- Scan results (verdicts, threat layers, confidence) are rendered as overlays in the same page — never exfiltrated
-- Page check (since 0.4.0): runs only when you click "Check this page" or the right-click menu item, reads the current page's text and styles in your browser, shows a panel on that page, and sends nothing anywhere
-- Scan counters are incremented in `chrome.storage.local`
-
-### External processing (Pro tier only, user-initiated)
-- When P1 (Pro) scanning is active and a message triggers escalation, the message content is sent to Anthropic's API
-- Anthropic's own privacy policy governs this transmission: https://www.anthropic.com/legal/privacy
-- RAI has no visibility into this traffic, does not log it, does not proxy it, and does not store the response beyond the immediate scan verdict
-- If the API call fails, RAI "fails open" — the Free tier verdict stands, no error data is retained
-
----
-
-## 3. Data Storage
-
-RAI stores the following data locally in your browser via `chrome.storage.local`. This data never leaves your device and is removed when you uninstall the extension:
-
-| Data | Purpose | Retention |
+| Where | What | When |
 |---|---|---|
-| Scan count (integer) | Show total scans in popup UI | Persisted until uninstall or manual reset |
-| Threat count (integer) | Show total threats detected in popup UI | Persisted until uninstall or manual reset |
-| Strict mode preference (boolean) | Remember your block-on-critical setting | Persisted until uninstall or manual change |
-| Anthropic API key (string, Pro tier only, optional) | Authenticate P1 scans against Anthropic API | Persisted until uninstall or manual removal via popup |
+| Claude, ChatGPT, Gemini | Text you paste and answers from the AI | While you use the page |
+| Any page | The text you selected, plus the page title and address | Only when you right-click and choose "Scan with RA(I)" |
+| Any page, page check | The page's text, including text you cannot see, and how it is styled | Only when you click "Check this page" in the popup or the right-click menu |
+| Google's page for connected apps (`myaccount.google.com/connections`) | The names of the apps listed there, and their short descriptions if shown | When you open that page |
 
-**No message content is stored.** Scans are evaluated in-memory and the verdict is rendered to the page; the message itself is not retained.
+The first check uses fixed patterns and runs on your device.
 
-**API keys are stored in `chrome.storage.local`**, which is scoped to the extension and isolated from other extensions and websites per Chrome's security model. RAI never transmits your API key to any party other than Anthropic when executing a P1 scan on your behalf.
+## What stays in your browser
 
----
-
-## 4. Data Sharing
-
-RAI does not share your data with any third party except in the following narrow, user-initiated case:
-
-### Anthropic (Pro tier only, when you provide an API key)
-When you opt into P1 scanning by providing your own Anthropic API key, RAI sends message content to `api.anthropic.com` for classification. This is a direct browser-to-Anthropic connection using your key. Anthropic's handling of this data is governed by their privacy policy.
-
-### No other sharing
-RAI does **not**:
-- Send data to any RAI-operated server (we operate none)
-- Use analytics, telemetry, crash reporting, or user tracking
-- Share data with advertisers, data brokers, or partners
-- Sell data
-- Transmit data for any non-scanning purpose
-
----
-
-## 5. Permissions
-
-| Permission | Why it's requested |
+| What | How long |
 |---|---|
-| `storage` | Persist scan stats, preferences, and (optional) BYOK key in `chrome.storage.local` |
-| Host permissions (`claude.ai`, `chatgpt.com`, `gemini.google.com`) | Inject content scripts to scan AI chat interfaces |
-| `https://api.anthropic.com/*` (Pro tier only) | Enable direct P1 scan calls when user provides Anthropic API key |
+| Right-click checks: the text, page title, address, time, result, and your rating if you give one | The last 1,000 entries. There is no delete button yet, removing the extension deletes them |
+| Names of AI apps and other apps seen on the Google page, and the last 20 changes | Until you remove the extension |
+| Number of checks and findings | Until you remove the extension |
+| Strict mode on or off | Until you remove the extension |
+| Your Anthropic key, Telegram bot token and chat id, if you add them | Until you press "Remove" or remove the extension |
 
-RAI requests no other permissions. No `activeTab` for arbitrary sites, no `tabs` API for browsing history, no `cookies`, no `history`, no `downloads`.
+Text you paste into a chat, AI answers and pages you check are checked in memory and not kept.
 
----
+All of this is in the extension's own storage in your browser. Other websites and extensions cannot read it. RAI does not add encryption of its own, so someone with access to your computer account may be able to. "Export labelled corpus" saves your right-click checks as a file on your computer, only when you click it.
 
-## 6. User Rights and Controls
+## What can leave your device
 
-- **Revoke BYOK:** Remove your Anthropic API key from the extension popup at any time. Pro tier scanning stops immediately.
-- **Reset stats:** Uninstall and reinstall the extension to clear scan/threat counters and all stored preferences.
-- **Disable the extension:** Turn it off in `chrome://extensions` — no scanning occurs while disabled.
-- **Uninstall:** All locally stored data is removed when you uninstall the extension.
-- **EU users (GDPR):** You have the right to access, rectify, erase, and port your data. Since RAI stores no personally identifying data on any server we operate, these rights are exercised by uninstalling the extension, which removes all data.
-- **California users (CCPA):** Same as above. We do not sell personal information.
+Only what you switch on.
 
----
+**Your own Anthropic key.** When the first check is unsure, or finds something that is not clear-cut, the text goes from your browser straight to Anthropic (`api.anthropic.com`), with your key. It includes where the text came from (for example pasted or AI answer) and what the first check found. It does not include the page title or address. This applies to pasted text, AI answers and right-click checks, not to the page check. RAI does not see it. [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) applies.
 
-## 7. Children's Privacy
+**Telegram alerts.** If you enter your own bot token and chat id, RAI tells your Telegram chat when an AI app is new on your Google account or its access changed: app name, provider, risk and type of access. This goes straight to Telegram.
 
-RAI is not directed at children under 13 and does not knowingly collect data from them. Since the extension operates no server and collects no data in the Free tier, there is no mechanism by which we could receive data from any user, child or adult.
+**Result reporting.** Made for development, there is no setting for it in the extension. If someone sets a server address and token by hand, each right-click check sends its time, a random number, the result and the matched patterns there. Never the text, page title or address.
 
----
+## Permissions
 
-## 8. Changes to This Policy
+| Permission | Why |
+|---|---|
+| `storage` | Keep the data listed above in your browser |
+| `contextMenus` | The right-click entries "Scan with RA(I)" and "Check this page with RAI" |
+| `activeTab`, `scripting` | Read the page where you right-click or start a page check, only that tab and only then |
+| `notifications` | Show the result of a right-click check |
+| `claude.ai`, `chatgpt.com`, `chat.openai.com`, `gemini.google.com` | Check text on these pages |
+| `myaccount.google.com` | Read the list of connected apps |
 
-We may update this policy to reflect changes in the extension's functionality. Material changes will be reflected in the extension's version history and a new `Last updated` date above. Continued use of the extension after an update constitutes acceptance of the revised policy.
+## Your choices and rights
 
----
+- **Stop a feature:** press "Remove" next to the Anthropic key or Telegram in the popup.
+- **Delete everything:** remove the extension from Chrome.
+- **Ask us:** we do not receive your data from the extension as installed, so there is usually nothing on our side to show or delete. You can still ask at any time. You can also complain to a data protection authority: in Switzerland the FDPIC, in the EU the one where you live.
 
-## 9. Open Source
+RAI is not made for children under 13.
 
-RAI is open source. You can audit every line of code that handles your data at:
-https://github.com/pektimole/rai
+## Changes
 
-This privacy policy accurately describes the behavior implemented in the code. Any discrepancy between this policy and the code should be reported as a bug.
+If the extension starts to read, keep or send something new, this page changes with it. Older versions are in the [history of this file](https://github.com/pektimole/rai/commits/main/packages/extension/PRIVACY_POLICY.md). If this page and the code disagree, please tell us. That is a bug.
 
----
+## Contact
 
-## 10. Contact
-
-For privacy-related questions, data requests, or security disclosures:
-
-**Tim-Ole Pek**
-Email: tim@around.capital
-Repository: https://github.com/pektimole/rai/issues
-
----
-
-## 11. Jurisdiction
-
-This policy is governed by the laws of Switzerland, where the developer is established. EU users retain all rights granted by the GDPR regardless of jurisdiction clause.
+Around Capital AG, St. Alban-Tal 34, 4052 Basel, Switzerland, is responsible for the extension.
+Tim-Ole Pek, go@withrai.xyz

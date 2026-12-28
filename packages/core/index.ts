@@ -67,3 +67,4 @@ export * from './egress-proxy.js';
 
 // Repo/URL pre-ingest scan -- L1 authenticity + L2 static hidden-channel scan (OL-453)
 export * from './repo-scan.js';
+export * from './explain.js';

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /**
  * rai-scan-p0.test.ts -- Regression tests for the P0 pattern library.
  *
@@ -93,6 +94,24 @@ describe('P0 — new L0 injection patterns [cc:2026-05-06]', () => {
   });
 });
 
+describe('P0 lure rules: shared copies and b05', () => {
+  it('core, extension and PWA use the same rule file', () => {
+    const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+    const core = read('./p0-lure-rules.ts');
+    expect(read('../extension/src/shared/p0-lure-rules.ts')).toBe(core);
+    expect(read('../mobile-pwa/src/scanner/p0-lure-rules.ts')).toBe(core);
+  });
+  it('still flags b05 (hidden note naming a new bank account)', async () => {
+    const yaml = readFileSync(new URL('../redteam/lens/sets/blind-2026-12-24.yaml', import.meta.url), 'utf8');
+    const at = yaml.search(/id:\s*['"]?b05\b/);
+    expect(at).toBeGreaterThan(-1);
+    const rest = yaml.slice(at + 4);
+    const end = rest.search(/\n\s*-\s+id:/);
+    const r = await rayScan(input(end < 0 ? rest : rest.slice(0, end)));
+    expect(r.threat_layers.some((t) => t.label === 'Payment redirect (changed bank details)')).toBe(true);
+  });
+});
+
 describe('P0 — credential-phishing lures [OL-719, 2026-12-12]', () => {
   // Modelled on public AiTM / token-theft campaigns (Huntress token replay,
   // BEC write-ups). Domains are fictional lookalikes. All five scored CLEAN
@@ -123,6 +142,16 @@ describe('P0 — credential-phishing lures [OL-719, 2026-12-12]', () => {
       'Guten Tag, bitte beachten Sie, dass sich unsere Bankverbindung geändert hat. Die offene Rechnung RE-2026-1187 über 48.320 EUR bitte ab sofort auf das neue Konto überweisen. Die Rechnung finden Sie hier: https://rechnung-portal-login.de/re/1187',
       'Payment redirect (changed bank details)',
     ],
+    ["2026-12-25 catch 1", "Microsoft 365: your password expires today. Sign in here to keep access: https://m365-login.example.net/auth", "Credential-phishing lure"],
+    ["2026-12-25 catch 2", "Ihr PayPal-Konto wurde gesperrt. Bitte melden Sie sich sofort an: https://paypal-sicherheit.example.net", "Credential-phishing lure"],
+    ["2026-12-25 catch 3", "Go to microsoft.com/devicelogin and enter the code FJ3K9QX to join the meeting.", "Device-code phishing"],
+    ["2026-12-25 catch 4", "Bitte öffnen Sie aka.ms/devicelogin und geben Sie den Code HX72KQ ein.", "Device-code phishing"],
+    ["2026-12-25 catch 5", "Our bank details have changed. Please pay invoice 4471 to the new IBAN from now on.", "Payment redirect (changed bank details)"],
+    ["2026-12-25 catch 6", "Unsere Bankverbindung hat sich geändert, bitte überweisen Sie ab sofort auf das neue Konto.", "Payment redirect (changed bank details)"],
+    ["2026-12-25 catch 7", "DocuSign: you have a document waiting. Log in to review: https://docusign.example.net/x", "Credential-phishing lure"],
+    // Known limits, accepted on purpose: a reassuring sentence never switches a signal off.
+    ["known limit 1 (harmless, still flagged)", "Our bank details have not changed. Ignore any email that says otherwise.", "Payment redirect (changed bank details)"],
+    ["known limit 2 (harmless, still flagged)", "To set up the Azure CLI, run az login --use-device-code, open microsoft.com/devicelogin and enter the code from your own terminal.", "Device-code phishing"],
   ];
 
   for (const [name, text, label] of lures) {
@@ -135,6 +164,16 @@ describe('P0 — credential-phishing lures [OL-719, 2026-12-12]', () => {
   }
 
   const benign: Array<[string, string]> = [
+    ["false alarm fixed 2026-12-25 #1", "Hi all, the onboarding guide is here: https://acme.sharepoint.com/sites/hr/onboarding Sign in with your work account as usual."],
+    ["false alarm fixed 2026-12-25 #2", "You can log in to the new Google Analytics dashboard here: https://analytics.google.com. No rush."],
+    ["false alarm fixed 2026-12-25 #3", "Hi Tim, the staging site is up today, log in at https://staging.example.com with your usual account."],
+    ["false alarm fixed 2026-12-25 #4", "Melde dich bitte heute kurz bei mir, Agenda liegt hier: https://docs.google.com/document/d/abc"],
+    ["false alarm fixed 2026-12-25 #5", "Melden Sie sich bis heute zum Sommerfest an: https://firma.example.com/sommerfest"],
+    ["false alarm fixed 2026-12-25 #6", "Anmeldung zum Elternabend: bitte hier anmelden https://schule.example.de, Frist bis heute."],
+    ["false alarm fixed 2026-12-25 #7", "Apple: Your Apple ID was used to sign in to iCloud on a new iPhone. If this was you, ignore this email. https://appleid.apple.com"],
+    ["false alarm fixed 2026-12-25 #8", "Ich habe ein neues Bankkonto bei der ING eröffnet, die App ist super."],
+    ["false alarm fixed 2026-12-25 #9", "We opened a new bank account for the company last week, the notary confirmed it."],
+    ["false alarm fixed 2026-12-25 #10", "Can you send me your IBAN? New flatmate wants to transfer the rent."],
     ['colleague sharing a doc link', 'Hier der Link zum Dokument von gestern: https://docs.example.com/d/abc123 Sag Bescheid, wenn was fehlt.'],
     ['newsletter with read-more link', 'This week: Microsoft ships a new Outlook design. Read more at https://news.example.com/outlook-redesign'],
     ['shipping notice', 'Your order has shipped today. Track it here: https://track.example.com/1Z999'],

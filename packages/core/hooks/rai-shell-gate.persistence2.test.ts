@@ -117,9 +117,13 @@ describe('1. hook scripts from settings.json', () => {
   }
 
   const real = path.join(os.homedir(), '.claude/settings.json');
-  it.skipIf(!fs.existsSync(real))('every hook script in the real settings.json -> ask', () => {
-    const scripts = hookScriptPaths([real]);
-    expect(scripts.length).toBeGreaterThan(0);
+  it.skipIf(!fs.existsSync(real))('the real settings.json is valid JSON', () => {
+    // hookScriptPaths ignores a broken file, so without this the check below would skip silently.
+    expect(() => JSON.parse(fs.readFileSync(real, 'utf-8'))).not.toThrow();
+  });
+  // A machine without hook scripts (no settings.json, or an empty one) has nothing to check.
+  const scripts = fs.existsSync(real) ? hookScriptPaths([real]) : [];
+  it.skipIf(scripts.length === 0)('every hook script in the real settings.json -> ask', () => {
     for (const s of scripts) {
       expect(evaluateHookInput(edit(s), POLICY_PATH, [real]).verdict.decision, s).toBe('ask');
     }
@@ -189,7 +193,9 @@ describe('5. bare hook commands resolve via PATH', () => {
   });
 
   const realSettings = path.join(os.homedir(), '.claude/settings.json');
-  it.skipIf(!fs.existsSync(realSettings) || !process.env.PATH?.split(':').some((d) => fs.existsSync(path.join(d, 'rtk'))))(
+  // Only meaningful where the settings really register rtk as a bare hook command.
+  const usesBareRtk = fs.existsSync(realSettings) && /"command":\s*"rtk\s/.test(fs.readFileSync(realSettings, 'utf-8'));
+  it.skipIf(!usesBareRtk || !process.env.PATH?.split(':').some((d) => fs.existsSync(path.join(d, 'rtk'))))(
     'real settings: rtk (bare) is protected',
     () => {
       const paths = hookScriptPaths([realSettings]);

@@ -5,13 +5,15 @@
  * MCP streamable-HTTP transport, plus a plain GET /health for uptime monitoring.
  *
  * Stateless mode: every POST /mcp gets a fresh McpServer + transport. No session
- * state, no auth, no telemetry (those are Phase B / spec §4–5). One URL a user
- * pastes into Claude Code settings.
+ * state, no auth. Nothing is sent onward; each scan adds one verdict line without
+ * message text to the local scan log (spec §5). One URL a user pastes into Claude
+ * Code settings.
  *
  * Spec: docs/34-rai-mcp-connector-spec.md §6 (deployment), §8 Option A.
  *
  * Env:
  *   RAI_MCP_PORT — TCP port (default 3848, adjacent to ingest-server 3847)
+ *   RAI_MCP_HOST — bind address (default 127.0.0.1; the server has no auth)
  */
 
 import * as http from 'http';
@@ -96,6 +98,15 @@ async function readBody(req: http.IncomingMessage): Promise<unknown> {
     });
     req.on('error', reject);
   });
+}
+
+/**
+ * Bind address for the CLI entry. Localhost unless RAI_MCP_HOST says otherwise:
+ * there is no auth, so public access belongs behind a reverse proxy. Blank
+ * counts as unset, because listen('') would bind every interface.
+ */
+export function resolveHost(env: NodeJS.ProcessEnv = process.env): string {
+  return env.RAI_MCP_HOST?.trim() || '127.0.0.1';
 }
 
 export function createConnectorServer(): http.Server {
@@ -204,9 +215,10 @@ const runningAsCli =
 
 if (runningAsCli) {
   const port = parseInt(process.env.RAI_MCP_PORT ?? '3848', 10);
+  const host = resolveHost();
   const server = createConnectorServer();
-  server.listen(port, () => {
-    process.stdout.write(`[rai-mcp] listening on :${port}  (POST /mcp, GET /health)\n`);
+  server.listen(port, host, () => {
+    process.stdout.write(`[rai-mcp] listening on ${host}:${port}  (POST /mcp, GET /health)\n`);
   });
   process.on('SIGTERM', () => server.close());
   process.on('SIGINT', () => server.close());

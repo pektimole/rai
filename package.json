@@ -1,7 +1,7 @@
 {
   "name": "rai",
   "private": true,
-  "description": "RA(I) — AI Interaction Firewall",
+  "description": "RAI checks what you and your AI read and shows you the signals. You make the call.",
   "workspaces": [
     "packages/p2-agent",
     "packages/core",
@@ -15,9 +15,12 @@
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "regen-arch": "tsx scripts/regen-architecture.ts"
+    "regen-arch": "tsx scripts/regen-architecture.ts",
+    "verify:extension": "node scripts/verify/extension.mjs",
+    "verify:bot": "node scripts/verify/bot.mjs"
   },
   "devDependencies": {
+    "puppeteer-core": "26.3.0",
     "tsx": "^4.22.3"
   }
 }

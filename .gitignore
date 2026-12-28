@@ -5,10 +5,14 @@ dist/
 .DS_Store
 scratch/
 
-# Large deck export renders (regeneratable from HTML)
-assets/deck & web design/Drafts/RA*Teaser Deck*.png
+# Decks live in the RAI Drive (RAI Brand/05 Decks), this repo is public
+*[Tt]easer*[Dd]eck*
 .arch-regen.log
 
 # Netlify local state
 .netlify/
 __pycache__/
+
+# Internal documents, never in this public repo
+docs/19-rai-context.md
+docs/35-rai-exit-*

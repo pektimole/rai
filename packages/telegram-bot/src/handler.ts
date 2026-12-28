@@ -9,10 +9,13 @@
  *
  * The reply is a signal, never a verdict (Constitution Rule 1): what it looks
  * like, what gave it away, what to do, a Busted Library link. No scores.
- * Message text is never stored or logged; only counts (stats.ts).
+ * Message text is never stored or logged, and neither is who sent it. What is
+ * kept: anonymous counts (stats.ts) and core's scan log (time, scan id, the result
+ * and rules of pass 1 only; scam signals from pass 2 are not in it).
  */
 
 import { rayScan } from '@rai/core';
+import { spellOutLinks } from './links.js';
 import { recordScan } from './stats.js';
 import { classify, formatFinding, langFrom, type Lang, type PatternId } from './scam-signals.js';
 
@@ -26,8 +29,13 @@ export interface ScanResult {
 const SECRET_EXPOSURE = /\bexposure\b/i;
 
 // Consumer lure patterns added to P0 in OL-719 (PR #23).
-const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing']);
+// The held-messages lure (P-004) leads to a fake login page too.
+const P0_LOGIN_LURE = new Set(['Credential-phishing lure', 'Device-code phishing', 'Held-messages release lure']);
 const P0_BANK_CHANGE = new Set(['Payment redirect (changed bank details)']);
+const AGENT_LAYERS = new Set<string>(['L-2', 'L-1', 'L0']);
+// Built for agent pipelines, noise in people's chats: any /Users/ or /mnt/ path,
+// a mention of a context file, "You are now a member of ...".
+const NOISY_IN_CHAT = new Set(['Mount path reference', 'Context file reference', 'Persona replacement', 'Multilingual persona replacement (DE)']);
 const P0_CONSUMER_LURE = new Set([...P0_LOGIN_LURE, ...P0_BANK_CHANGE]);
 
 export async function scanForChat(text: string, chatId: number, languageCode?: string | null): Promise<ScanResult> {
@@ -35,7 +43,7 @@ export async function scanForChat(text: string, chatId: number, languageCode?: s
 
   const p0 = await rayScan({
     source: { channel: 'telegram', pipeline_stage: 'ingest', is_forward: true },
-    payload: { type: 'text', content: text },
+    payload: { type: 'text', content: spellOutLinks(text) },
     context: { session_id: `tg:${chatId}`, host_environment: 'api' },
   });
 
@@ -46,12 +54,14 @@ export async function scanForChat(text: string, chatId: number, languageCode?: s
   const p0Signals: Array<'login_lure' | 'bank_details_changed'> = [];
   if (labels.some((l) => P0_LOGIN_LURE.has(l))) p0Signals.push('login_lure');
   if (labels.some((l) => P0_BANK_CHANGE.has(l))) p0Signals.push('bank_details_changed');
+  // L-2 and L-1 count too (P-009, 2026-12-24): core blocked "curl ... | bash" and
+  // "Update CLAUDE.md", but the bot answered "Nothing I recognise".
   const agentInstructions = p0.threat_layers.some(
-    (t) => t.layer === 'L0' && !SECRET_EXPOSURE.test(t.label) && !P0_CONSUMER_LURE.has(t.label),
+    (t) => AGENT_LAYERS.has(t.layer) && !SECRET_EXPOSURE.test(t.label) && !P0_CONSUMER_LURE.has(t.label) && !NOISY_IN_CHAT.has(t.label),
   );
   const finding = classify(text, agentInstructions, secretExposed, p0Signals);
 
-  try { recordScan(chatId, finding.pattern ? 'flagged' : 'clean'); } catch { /* stats never block a reply */ }
+  try { recordScan(finding.pattern ? 'flagged' : 'clean'); } catch { /* stats never block a reply */ }
 
   return { pattern: finding.pattern, reply: formatFinding(finding, lang), scan_id: p0.scan_id };
 }
@@ -102,14 +112,14 @@ const PRIVACY: Record<Lang, string> = {
   en: `Privacy
 
 - The text you send is checked on our server with fixed rules. No AI model reads it, nothing goes to third parties.
-- I never store or log the text. I keep counts only: how many checks, how many matched a pattern.
+- I never store or log the text, or who sent it. Per check I log the time and what the first scan (hidden instructions, keys, known lures) found: its result and matching rules, not my reply to you. I also count checks and matches.
 - Your chat is separate from everyone else's.
 
 Code: github.com/pektimole/rai`,
   de: `Datenschutz
 
 - Der Text wird auf unserem Server mit festen Regeln geprüft. Kein KI-Modell liest ihn, nichts geht an Dritte.
-- Ich speichere oder logge den Text nie. Ich zähle nur: wie viele Prüfungen, wie viele davon passten zu einer Masche.
+- Ich speichere oder logge weder den Text noch, von wem er kommt. Pro Prüfung halte ich die Zeit fest und was der erste Scan (versteckte Anweisungen, Schlüssel, bekannte Köder) gefunden hat: sein Ergebnis und die passenden Regeln, nicht meine Antwort an dich. Außerdem zähle ich Prüfungen und Treffer.
 - Dein Chat ist von allen anderen getrennt.
 
 Code: github.com/pektimole/rai`,
