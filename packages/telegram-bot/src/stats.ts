@@ -22,9 +22,17 @@ export interface GlobalStats {
   last_scan: string;
 }
 
+/**
+ * Labels a RAI link to the bot may carry (t.me/RAISecuritybot?start=<label>). A fixed list:
+ * anything else counts as "other", so a link can never smuggle an id of a person in here.
+ */
+export const START_LABELS = ['home', 'home_example', 'home_noai', 'check', 'busted', 'site', 'ig', 'tt', 'li', 'x'] as const;
+
 export interface StatsData {
   global: GlobalStats;
   daily: Record<string, DayStats>;
+  /** Bot starts per day and label. Starts, not people: a second start counts again. */
+  starts: Record<string, Record<string, number>>;
 }
 
 function statsPath(): string {
@@ -36,8 +44,11 @@ function emptyStats(): StatsData {
   return {
     global: { total_scans: 0, total_threats: 0, first_scan: '', last_scan: '' },
     daily: {},
+    starts: {},
   };
 }
+
+const KNOWN = new Set<string>([...START_LABELS, 'none', 'other']);
 
 /** Copy only the known counters, so ids from an older file never survive. */
 function countersOnly(raw: Partial<StatsData>): StatsData {
@@ -54,6 +65,11 @@ function countersOnly(raw: Partial<StatsData>): StatsData {
   for (const [day, d] of Object.entries(raw.daily ?? {})) {
     if (!d || typeof d !== 'object') continue; // one damaged day must not reset the totals
     out.daily[day] = { scans: d.scans ?? 0, threats: d.threats ?? 0 };
+  }
+  for (const [day, labels] of Object.entries(raw.starts ?? {})) {
+    if (!labels || typeof labels !== 'object') continue;
+    const kept = Object.entries(labels).filter(([l, n]) => KNOWN.has(l) && Number.isSafeInteger(n));
+    if (kept.length) out.starts[day] = Object.fromEntries(kept);
   }
   return out;
 }
@@ -95,6 +111,16 @@ export function recordScan(verdict: string): void {
   day.scans += 1;
   if (isThreat) day.threats += 1;
 
+  saveStats(data);
+}
+
+/** Count one /start. Takes only the label from the link, no user or chat id on purpose. */
+export function recordStart(payload: string | undefined): void {
+  const p = payload?.trim() ?? '';
+  const label = p === '' ? 'none' : (START_LABELS as readonly string[]).includes(p) ? p : 'other';
+  const data = loadStats();
+  const day = (data.starts[today()] ??= {});
+  day[label] = (day[label] ?? 0) + 1;
   saveStats(data);
 }
 
