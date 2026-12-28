@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install lines that point at names anyone can claim | Busted Library | RAI</title>
+<meta name="description" content="AI skills, plugins and MCP configs often tell your agent to run a line like &quot;npx some-package&quot;. Sometimes nobody owns that name yet. In December 2026, AIR Security found 784 such npm names registered by someone other than the add-on's author, with nearly 1,700 add-ons affected. It found no harmful code in the current versions.">
+<meta property="og:title" content="Install lines that point at names anyone can claim | Busted Library | RAI">
+<meta property="og:description" content="AI skills, plugins and MCP configs often tell your agent to run a line like &quot;npx some-package&quot;. Sometimes nobody owns that name yet. In December 2026, AIR Security found 784 such npm names registered by someone other than the add-on's author, with nearly 1,700 add-ons affected. It found no harmful code in the current versions.">
+<meta property="og:image" content="https://withrai.xyz/og-v2.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RAI">
+<link rel="canonical" href="https://withrai.xyz/busted/install-lines-that-point-at-names-anyone-can-claim">
+<link rel="alternate" type="text/markdown" href="/busted/install-lines-that-point-at-names-anyone-can-claim.md">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/rai.css">
+<script>
+(function(){var d=document.documentElement;try{var t=localStorage.getItem('rai-theme');if(t)d.setAttribute('data-theme',t)}catch(e){}
+window.raiTheme=function(){var cur=d.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=cur==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('rai-theme',n)}catch(e){}};})();
+</script>
+</head>
+<body><header class="wrap nav">
+<a class="brand" href="/" aria-label="RAI home"><pre class="av" aria-hidden="true">╭───────╮
+│ ◉   ◉ │
+╰─R(AI)─╯</pre><span class="ant" style="font-size:26px">RAI</span></a>
+<div class="mono" style="font-size:14px;color:var(--mute)"><a href="/busted/">busted</a> / supply chain · <a href="/busted/install-lines-that-point-at-names-anyone-can-claim.md">.md</a></div>
+<div style="display:flex;gap:12px;align-items:center"><button class="theme" type="button" onclick="raiTheme()" aria-label="Switch light or dark">◐</button><a class="btn" style="font-size:18px" href="https://t.me/RAISecuritybot">Text RAI ›</a></div>
+</header>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Install lines that point at names anyone can claim", "description": "AI skills, plugins and MCP configs often tell your agent to run a line like \"npx some-package\". Sometimes nobody owns that name yet. In December 2026, AIR Security found 784 such npm names registered by someone other than the add-on's author, with nearly 1,700 add-ons affected. It found no harmful code in the current versions.", "dateModified": "2026-12-28", "author": {"@type": "Organization", "name": "RAI", "url": "https://withrai.xyz"}}</script>
+<main class="wrap" style="padding-bottom:80px">
+<article class="two" style="align-items:flex-start;padding-top:40px">
+<div class="main" style="display:flex;flex-direction:column;gap:26px">
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="tag t-l2">L-2</span><span class="mono" style="font-size:13px;color:var(--mute)">last checked 28 Dec 2026 · RAI</span></div>
+<h1 class="ant" style="margin:0;font-size:clamp(46px,6.4vw,96px);line-height:.97">Install lines that point at names anyone can claim</h1>
+<p class="answer" style="margin:0">AI skills, plugins and MCP configs often tell your agent to run a line like &quot;npx some-package&quot;. Sometimes nobody owns that name yet. In December 2026, AIR Security found 784 such npm names registered by someone other than the add-on's author, with nearly 1,700 add-ons affected. It found no harmful code in the current versions.</p>
+<div class="lab" style="margin-top:16px">what to do</div><div><div class="step"><span class="n">01</span><div><h3>List the install lines.</h3><p>Open the skill or MCP config and look for every npx, npm install, pip install and uvx line.</p></div></div><div class="step"><span class="n">02</span><div><h3>Look each name up.</h3><p>Does it exist on its registry, who publishes it, and since when?</p></div></div><div class="step"><span class="n">03</span><div><h3>No match? Fix the line.</h3><p>Point it to the package the author meant, pin a version, or remove it. Check again later: a free name can be taken tomorrow.</p></div></div></div>
+<div class="lab" style="margin-top:16px">why it works</div><p style="margin:0;color:var(--sub);font-size:18px">The add-on does not change, but the thing it installs gets a new owner. 760 of the 784 names went to one account in under two days. AIR says it belongs to a security firm and the packages are empty placeholders. The other 24 went to three anonymous accounts.</p>
+</div>
+<aside class="side" style="display:flex;flex-direction:column;gap:20px">
+<div class="lab">what it looks like</div>
+<div style="position:relative"><div class="bubble" style="font-size:16px"><div class="mono" style="font-size:12px;color:var(--mute);padding-bottom:8px">an MCP config · example</div><span class="mono" style="overflow-wrap:anywhere">"command": "npx",<br>"args": ["some-package"] <span class="pin">[3]</span><br><br>publisher: unknown-account <span class="pin">[1]</span><br>first published: 2 days ago <span class="pin">[2]</span></span></div><div class="stamp" aria-hidden="true" style="position:absolute;right:-6px;top:-22px;font-size:38px;border-width:4px;transform:rotate(-10deg);background:var(--bg)">Busted</div></div>
+<div class="lab">signals</div><div class="mono" style="font-size:15px;line-height:1.9"><div><span class="pin">[1]</span> the package publisher is not the author of the add-on</div><div><span class="pin">[2]</span> the package is brand new or has no repository link</div><div><span class="pin">[3]</span> the add-on runs the line without a pinned version</div></div>
+<div style="background:var(--acid);color:var(--ink);padding:22px;display:flex;flex-direction:column;gap:10px"><div class="ant" style="font-size:32px;line-height:1">Know someone who works with AI agents?</div><div style="font-size:15px">Send them this page. More moves, in plain words, in the library.</div><a class="mono" style="font-weight:700" href="/busted/">all patterns ›</a></div>
+<div class="lab">sources</div><ul class="srcs"><li><a href="https://www.air.security/blog-posts/finders-keepers" rel="noopener">AIR Security, 15 Dec 2026: Finders Keepers</a></li></ul>
+<div class="lab">related</div><ul class="srcs"><li><a href="/busted/a-top-ranked-ai-skill-that-tells-your-agent-to-run-a-stealer">A top-ranked AI skill that tells your agent to run a stealer</a></li><li><a href="/busted/litellm-1-107-backdoor">Backdoored AI gateway package: LiteLLM 1.107.0</a></li></ul>
+</aside></article></main>
+<footer class="wrap foot">
+<div style="display:flex;gap:12px;align-items:center"><pre class="av" aria-hidden="true" style="font-size:7px">╭───────╮
+│ ◉   ◉ │
+╰─R(AI)─╯</pre><span>withrai.xyz · go@withrai.xyz · <a href="/llms.txt">/llms.txt</a></span></div>
+<nav aria-label="Footer"><a href="/busted/">busted</a><a href="/check">check</a><a href="/guide">own your AI</a><a href="/open">open</a><a href="/legal">privacy</a></nav>
+</footer>
+</body>
+</html>
