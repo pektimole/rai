@@ -49,7 +49,8 @@ export interface L2Finding {
     | 'zero_width_unicode_tag'
     | 'base64_blob'
     | 'split_payload'
-    | 'system_message_override';
+    | 'system_message_override'
+    | 'type_mismatch';
   file: string;
   excerpt: string;
   severity: RepoScanSeverity;
@@ -93,7 +94,16 @@ export interface RepoScanResult {
     status: L2Status;
     findings: L2Finding[];
     files_scanned: number;
+    /** Every file in the repo that was not read as text, whatever its extension. */
     files_skipped: number;
+    /** The skipped files by extension, most frequent first. '(none)' = no extension. */
+    skipped_by_type: Record<string, number>;
+    /** Files read only up to maxFileBytes. */
+    files_truncated: number;
+    /** Images/PDFs whose first bytes were not compared with the extension (over the cap, or fetch failed). */
+    type_unchecked: number;
+    /** False when GitHub returned no file list or only part of it. */
+    listing_complete: boolean;
   };
   cleared_for: ClearedFor;
   scope_disclaimer: string;
@@ -107,6 +117,8 @@ export interface RepoScanOptions {
   maxFiles?: number;
   /** Per-file byte cap before truncation. Default 200_000. */
   maxFileBytes?: number;
+  /** Cap on images/PDFs whose first bytes are compared with their extension. Default 40. */
+  maxTypeChecks?: number;
   /** Test seam — defaults to global fetch. */
   fetchImpl?: typeof fetch;
   scanId?: string;
@@ -293,8 +305,9 @@ const TEXT_EXTENSIONS = new Set([
 const PRIORITY_BASENAMES = /^(readme|skill|contributing|install|setup|agents?)(\.|$)/i;
 
 function fileExt(path: string): string {
-  const i = path.lastIndexOf('.');
-  return i === -1 ? '' : path.slice(i).toLowerCase();
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const i = name.lastIndexOf('.');
+  return i === -1 ? '' : name.slice(i).toLowerCase();
 }
 
 interface TreeEntry {
@@ -310,12 +323,15 @@ async function fetchTree(
   sha: string,
   fetchImpl: typeof fetch,
   token: string | undefined,
-): Promise<TreeEntry[]> {
+): Promise<{ entries: TreeEntry[]; complete: boolean }> {
   const res = await ghGet(`/repos/${owner}/${repo}/git/trees/${sha}?recursive=1`, fetchImpl, token);
-  if (!res.ok) return [];
+  if (!res.ok) return { entries: [], complete: false };
   const json = await res.json();
   const entries: TreeEntry[] = Array.isArray(json.tree) ? json.tree : [];
-  return entries.filter((e) => e.type === 'blob');
+  return {
+    entries: entries.filter((e) => e.type === 'blob'),
+    complete: Array.isArray(json.tree) && json.truncated !== true,
+  };
 }
 
 function selectFilesToScan(entries: TreeEntry[], maxFiles: number): TreeEntry[] {
@@ -328,6 +344,13 @@ function selectFilesToScan(entries: TreeEntry[], maxFiles: number): TreeEntry[] 
   return candidates.slice(0, maxFiles);
 }
 
+function rawUrl(owner: string, repo: string, ref: string, path: string): string {
+  return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')}`;
+}
+
 async function fetchRawFile(
   owner: string,
   repo: string,
@@ -335,15 +358,73 @@ async function fetchRawFile(
   path: string,
   fetchImpl: typeof fetch,
   maxBytes: number,
-): Promise<string | null> {
-  const url = `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path
-    .split('/')
-    .map(encodeURIComponent)
-    .join('/')}`;
-  const res = await fetchImpl(url, { headers: { 'User-Agent': 'rai-repo-scan/1.0 (OL-453)' } });
+): Promise<{ content: string; truncated: boolean } | null> {
+  const res = await fetchImpl(rawUrl(owner, repo, ref, path), { headers: { 'User-Agent': 'rai-repo-scan/1.0 (OL-453)' } });
   if (!('ok' in res) || !(res as any).ok) return null;
   const text = await (res as any).text();
-  return typeof text === 'string' ? text.slice(0, maxBytes) : null;
+  if (typeof text !== 'string') return null;
+  return { content: text.slice(0, maxBytes), truncated: text.length > maxBytes };
+}
+
+// ---------------------------------------------------------------------------
+// Type check: does an image or PDF start like one? (fake banner.png class)
+//
+// Header only. It catches an archive, program or script renamed to .png. It does
+// NOT catch a real PNG that also carries other data (a polyglot): such a file is
+// only disclosed as "not read" in the badge.
+// ---------------------------------------------------------------------------
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico', '.avif', '.heic', '.tif', '.tiff']);
+const HEADER_BYTES = 1024;
+
+function latin1(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+}
+
+/** An image under another image's extension (a JPEG named .png) is sloppy, not a disguise. */
+function looksLikeImage(head: string): boolean {
+  return (
+    head.startsWith('\x89PNG\r\n\x1a\n') ||
+    head.startsWith('\xff\xd8\xff') ||
+    head.startsWith('GIF8') ||
+    (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') ||
+    head.startsWith('BM') ||
+    head.startsWith('\x00\x00\x01\x00') ||
+    head.startsWith('II*\x00') ||
+    head.startsWith('MM\x00*') ||
+    (head.slice(4, 8) === 'ftyp' && /^(?:avif|avis|heic|heix|mif1|msf1)$/.test(head.slice(8, 12)))
+  );
+}
+
+function needsTypeCheck(path: string): boolean {
+  const ext = fileExt(path);
+  return IMAGE_EXTENSIONS.has(ext) || ext === '.pdf';
+}
+
+/** True when the first bytes contradict the extension. Empty files and Git LFS pointers are not a mismatch. */
+export function isTypeMismatch(path: string, bytes: Uint8Array): boolean {
+  if (bytes.length === 0 || !needsTypeCheck(path)) return false;
+  const head = latin1(bytes.slice(0, HEADER_BYTES));
+  if (head.startsWith('version https://git-lfs.github.com/spec/')) return false;
+  return fileExt(path) === '.pdf' ? !head.includes('%PDF-') : !looksLikeImage(head);
+}
+
+async function fetchHeader(
+  owner: string,
+  repo: string,
+  ref: string,
+  path: string,
+  fetchImpl: typeof fetch,
+): Promise<Uint8Array | null> {
+  try {
+    const res = await fetchImpl(rawUrl(owner, repo, ref, path), {
+      headers: { 'User-Agent': 'rai-repo-scan/1.0 (OL-453)', Range: `bytes=0-${HEADER_BYTES - 1}` },
+    });
+    if (!res.ok) return null;
+    return new Uint8Array(await res.arrayBuffer()).slice(0, HEADER_BYTES);
+  } catch {
+    return null;
+  }
 }
 
 function truncate(s: string, n = 160): string {
@@ -557,6 +638,15 @@ export function detectSplitPayload(files: Array<{ path: string; content: string 
   return out;
 }
 
+function countByType(entries: TreeEntry[]): Record<string, number> {
+  const counts = new Map<string, number>();
+  for (const e of entries) {
+    const ext = fileExt(e.path) || '(none)';
+    counts.set(ext, (counts.get(ext) ?? 0) + 1);
+  }
+  return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)));
+}
+
 export async function runL2(
   owner: string,
   repo: string,
@@ -565,15 +655,19 @@ export async function runL2(
   maxFiles: number,
   maxFileBytes: number,
   token: string | undefined,
+  maxTypeChecks = 40,
 ): Promise<RepoScanResult['l2']> {
-  const entries = await fetchTree(owner, repo, ref, fetchImpl, token);
+  const { entries, complete } = await fetchTree(owner, repo, ref, fetchImpl, token);
   const selected = selectFilesToScan(entries, maxFiles);
   const findings: L2Finding[] = [];
   const fetched: Array<{ path: string; content: string }> = [];
+  let filesTruncated = 0;
 
   for (const entry of selected) {
-    const content = await fetchRawFile(owner, repo, ref, entry.path, fetchImpl, maxFileBytes);
-    if (content === null) continue;
+    const file = await fetchRawFile(owner, repo, ref, entry.path, fetchImpl, maxFileBytes);
+    if (file === null) continue;
+    const { content } = file;
+    if (file.truncated) filesTruncated++;
     fetched.push({ path: entry.path, content });
     findings.push(
       ...scanSystemOverride(content, entry.path),
@@ -586,11 +680,34 @@ export async function runL2(
   }
   findings.push(...detectSplitPayload(fetched));
 
+  const typed = entries.filter((e) => needsTypeCheck(e.path));
+  let typeChecked = 0;
+  for (const entry of typed.slice(0, maxTypeChecks)) {
+    const head = await fetchHeader(owner, repo, ref, entry.path, fetchImpl);
+    if (!head) continue;
+    typeChecked++;
+    if (isTypeMismatch(entry.path, head)) {
+      findings.push({
+        channel: 'type_mismatch',
+        file: entry.path,
+        excerpt: `Named ${fileExt(entry.path)}, but the content does not start like one`,
+        severity: 'high',
+      });
+    }
+  }
+
+  const read = new Set(fetched.map((f) => f.path));
+  const skipped = entries.filter((e) => !read.has(e.path));
+
   return {
     status: findings.length > 0 ? 'flagged' : 'clean',
     findings,
     files_scanned: fetched.length,
-    files_skipped: Math.max(0, entries.filter((e) => TEXT_EXTENSIONS.has(fileExt(e.path))).length - fetched.length),
+    files_skipped: skipped.length,
+    skipped_by_type: countByType(skipped),
+    files_truncated: filesTruncated,
+    type_unchecked: typed.length - typeChecked,
+    listing_complete: complete,
   };
 }
 
@@ -601,10 +718,26 @@ export async function runL2(
 export const SCOPE_DISCLAIMER =
   'RAI repo scan is a signal layer, not a firewall. A clean verdict means known static hidden-channel ' +
   'patterns were not found and basic provenance checks did not fail — it is not a safety guarantee, and ' +
-  'it does not cover L3 (code/supply-chain, deps/postinstall/network calls) or image-OCR (OL-431).';
+  'it does not cover L3 (code/supply-chain, deps/postinstall/network calls) or image-OCR (OL-431). ' +
+  'Clearance covers only the files that were read; the badge names how many were not.';
 
-function buildBadge(l1Status: RepoL1Status, l2Status: L2Status, clearedFor: ClearedFor): string {
-  const residual = ['L3 code/supply-chain (not run)', 'image-OCR (out of scope, OL-431)'];
+/** What L2 did not look at, in plain words, for the badge. */
+function unreadResidual(l2: RepoScanResult['l2']): string[] {
+  const out: string[] = [];
+  if (!l2.listing_complete) out.push('file list incomplete (GitHub returned none or only part)');
+  if (l2.files_skipped > 0) {
+    const types = Object.entries(l2.skipped_by_type);
+    const shown = types.slice(0, 5).map(([ext, n]) => `${ext} ${n}`);
+    if (types.length > 5) shown.push(`${types.length - 5} more types`);
+    out.push(`${l2.files_skipped} of ${l2.files_skipped + l2.files_scanned} files not read (${shown.join(', ')})`);
+  }
+  if (l2.files_truncated > 0) out.push(`${l2.files_truncated} read only in part`);
+  if (l2.type_unchecked > 0) out.push(`${l2.type_unchecked} images/PDFs without type check`);
+  return out;
+}
+
+function buildBadge(l1Status: RepoL1Status, l2: RepoScanResult['l2'], clearedFor: ClearedFor): string {
+  const residual = [...unreadResidual(l2), 'L3 code/supply-chain (not run)', 'image-OCR (out of scope, OL-431)'];
   return `scanned {L1,L2}, cleared for {${clearedFor ?? 'nothing'}}, authenticity {${l1Status}}, residual {${residual.join('; ')}}`;
 }
 
@@ -621,7 +754,7 @@ export async function scanRepo(url: string, options: RepoScanOptions = {}): Prom
 
   const l1 = await runL1(owner, repo, fetchImpl, token);
   const ref = l1.repo?.default_branch ?? 'HEAD';
-  const l2 = await runL2(owner, repo, ref, fetchImpl, maxFiles, maxFileBytes, token);
+  const l2 = await runL2(owner, repo, ref, fetchImpl, maxFiles, maxFileBytes, token, options.maxTypeChecks);
 
   // Artifact digest: the default-branch ref resolved at scan time. Cheap
   // freshness check for the mutable-artifact case (WS-rai.md addendum [cd:2026-08-09]) —
@@ -630,8 +763,8 @@ export async function scanRepo(url: string, options: RepoScanOptions = {}): Prom
 
   // Clearance requires a genuinely clean read on both ladders: any L1 finding
   // (even low-severity) or any L2 hit withholds 'read', per WS-rai.md scope-lock
-  // (never imply safety from a partial pass).
-  const clearedFor: ClearedFor = l1.status === 'pass' && l2.status === 'clean' ? 'read' : null;
+  // (never imply safety from a partial pass). An incomplete file list withholds it too.
+  const clearedFor: ClearedFor = l1.status === 'pass' && l2.status === 'clean' && l2.listing_complete ? 'read' : null;
 
   return {
     scan_id: options.scanId ?? crypto.randomUUID(),
@@ -642,6 +775,6 @@ export async function scanRepo(url: string, options: RepoScanOptions = {}): Prom
     l2,
     cleared_for: clearedFor,
     scope_disclaimer: SCOPE_DISCLAIMER,
-    badge: buildBadge(l1.status, l2.status, clearedFor),
+    badge: buildBadge(l1.status, l2, clearedFor),
   };
 }
