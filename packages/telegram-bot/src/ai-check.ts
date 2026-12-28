@@ -16,6 +16,13 @@ export const buttonData = (rulesSawSomething: boolean) => `ai:${rulesSawSomethin
 
 /** Free checks per chat and day (D4). */
 export const DAILY_FREE = 10;
+/** Tries per chat and day, answered or not. Without it a chat whose messages make the
+ *  model fail could use up everyone's checks: failed ones are free for the chat, not for us. */
+export const DAILY_TRIES = 20;
+/** Pause between two checks in one chat. */
+export const PAUSE_MS = 10_000;
+/** Checks running at the same moment, all chats together. */
+export const MAX_RUNNING = 5;
 const RELAY_TIMEOUT_MS = 40_000;
 
 export const AI_COPY = {
@@ -32,6 +39,14 @@ export const AI_COPY = {
   limit: {
     en: `That was your ${DAILY_FREE} AI checks for today. The normal check keeps working, and tomorrow there are new ones.`,
     de: `Das waren deine ${DAILY_FREE} KI-Prüfungen für heute. Die normale Prüfung läuft weiter, morgen gibt es neue.`,
+  },
+  busy: {
+    en: 'One AI check at a time, please. Tap again in a few seconds.',
+    de: 'Bitte eine KI-Prüfung nach der anderen. Tippe in ein paar Sekunden noch einmal.',
+  },
+  full: {
+    en: 'The AI checks are used up for the moment, for everyone. That says nothing about the message. The normal check keeps working. If it asks for money, a code or a quick tap, check it with someone on a number you already have.',
+    de: 'Die KI-Prüfungen sind im Moment für alle aufgebraucht. Das sagt nichts über die Nachricht. Die normale Prüfung läuft weiter. Will sie Geld, einen Code oder einen schnellen Klick, frag über eine Nummer nach, die du schon hast.',
   },
   failed: {
     en: 'The AI check did not answer. That says nothing about the message. If it asks for money, a code or a quick tap, check it with someone on a number you already have.',
@@ -53,25 +68,42 @@ const CHECKED: Record<ExplainResult['lang'], string> = {
   es: 'Revisado con IA (modelo DeepSeek, en la UE). No he guardado nada. Una señal, no un veredicto. Tú decides.',
 };
 
-/** Counts per chat, in memory only. A new day starts empty. */
-export function dailyLimit(max = DAILY_FREE, today = () => new Date().toISOString().slice(0, 10)) {
-  let day = today();
-  const used = new Map<number, number>();
+export type Gate = 'go' | 'limit' | 'busy' | 'full';
+
+/**
+ * Who may start a check now. Counts per chat, in memory only, a new day starts empty.
+ * Every 'go' must be followed by exactly one done().
+ */
+export function aiGate(o: { free?: number; tries?: number; pauseMs?: number; maxRunning?: number; now?: () => number } = {}) {
+  const { free = DAILY_FREE, tries = DAILY_TRIES, pauseMs = PAUSE_MS, maxRunning = MAX_RUNNING, now = Date.now } = o;
+  const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+  let day = dayOf(now());
+  let running = 0;
+  const chats = new Map<number, { answered: number; tried: number; running: boolean; last: number }>();
   return {
-    take(chatId: number): boolean {
-      if (day !== today()) {
-        day = today();
-        used.clear();
+    start(chatId: number): Gate {
+      const t = now();
+      if (day !== dayOf(t)) {
+        day = dayOf(t);
+        // A check that is still running keeps its lock over midnight.
+        for (const [id, c] of chats) if (c.running) Object.assign(c, { answered: 0, tried: 0 }); else chats.delete(id);
       }
-      const n = used.get(chatId) ?? 0;
-      if (n >= max) return false;
-      used.set(chatId, n + 1);
-      return true;
+      const c = chats.get(chatId) ?? { answered: 0, tried: 0, running: false, last: -Infinity };
+      if (c.running || t - c.last < pauseMs) return 'busy';
+      if (c.answered >= free || c.tried >= tries) return 'limit';
+      if (running >= maxRunning) return 'full';
+      running++;
+      chats.set(chatId, { ...c, tried: c.tried + 1, running: true });
+      return 'go';
     },
-    /** A check that gave no answer does not count. */
-    giveBack(chatId: number): void {
-      const n = used.get(chatId) ?? 0;
-      if (n > 0) used.set(chatId, n - 1);
+    /** answered = the person got an AI answer. Only those count against the free checks. */
+    done(chatId: number, answered: boolean): void {
+      const c = chats.get(chatId);
+      if (!c?.running) return;
+      running--;
+      c.running = false;
+      c.last = now();
+      if (answered) c.answered++;
     },
   };
 }
@@ -87,6 +119,7 @@ export async function aiCheck(text: string, lang: Lang, rulesSawSomething: boole
       body: JSON.stringify({ text }),
       signal: AbortSignal.timeout(RELAY_TIMEOUT_MS),
     });
+    if (res.status === 429) return { ok: false, text: AI_COPY.full[lang] };
     if (!res.ok) return { ok: false, text: AI_COPY.failed[lang] };
     const r = (await res.json()) as ExplainResult;
     // p0-only = no model answered. Showing that as an AI answer would be a lie.

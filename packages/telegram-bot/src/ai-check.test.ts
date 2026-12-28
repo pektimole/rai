@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ExplainResult } from '@rai/core';
-import { AI_BUTTON, AI_COPY, aiCheck, buttonData, dailyLimit } from './ai-check.js';
+import { AI_BUTTON, AI_COPY, DAILY_FREE, DAILY_TRIES, aiCheck, aiGate, buttonData } from './ai-check.js';
 
 const answer = (x: Partial<ExplainResult>): typeof fetch =>
   (async () => new Response(JSON.stringify({ stands_out: true, notices: ['New account number'], steps: ['Call them on a number you have'], lang: 'en', tier: 'cloud', model: 'm', p0_labels: [], note: 'x', ...x }))) as typeof fetch;
@@ -38,20 +38,78 @@ describe('AI check button', () => {
 
   it('no model, relay error or relay down: honest failure, never an AI answer', async () => {
     const down = (async () => { throw new Error('down'); }) as unknown as typeof fetch;
-    const busy = (async () => new Response('{"error":"daily_limit"}', { status: 429 })) as typeof fetch;
-    for (const f of [answer({ tier: 'p0-only', model: null }), busy, down]) {
+    const broken = (async () => new Response('{"error":"internal"}', { status: 500 })) as typeof fetch;
+    for (const f of [answer({ tier: 'p0-only', model: null }), broken, down]) {
       expect(await aiCheck('x', 'en', false, 'http://r', f)).toEqual({ ok: false, text: AI_COPY.failed.en });
     }
   });
 
-  it('daily limit: per chat, new day starts fresh, failed checks are given back', () => {
-    let day = '2026-12-28';
-    const l = dailyLimit(2, () => day);
-    expect([l.take(1), l.take(1), l.take(1), l.take(2)]).toEqual([true, true, false, true]);
-    l.giveBack(1);
-    expect(l.take(1)).toBe(true);
-    day = '2026-12-29';
-    expect(l.take(1)).toBe(true);
+  it('used up for everyone: says that, not "did not answer"', async () => {
+    const full = (async () => new Response('{"error":"daily_limit"}', { status: 429 })) as typeof fetch;
+    expect(await aiCheck('x', 'de', false, 'http://r', full)).toEqual({ ok: false, text: AI_COPY.full.de });
+  });
+
+  describe('limits [P-028]', () => {
+    const at = (iso: string) => Date.parse(iso);
+    const setup = (o = {}) => {
+      let t = at('2026-12-28T10:00:00Z');
+      const g = aiGate({ now: () => t, ...o });
+      const one = (chat: number, answered: boolean) => {
+        t += 60_000;
+        const r = g.start(chat);
+        if (r === 'go') g.done(chat, answered);
+        return r;
+      };
+      return { g, one, pass: (ms: number) => { t += ms; }, set: (iso: string) => { t = at(iso); } };
+    };
+
+    it('ten answers a day, other chats not affected, new day starts fresh', () => {
+      const { one, set } = setup();
+      for (let i = 0; i < DAILY_FREE; i++) expect(one(1, true)).toBe('go');
+      expect(one(1, true)).toBe('limit');
+      expect(one(2, true)).toBe('go');
+      set('2026-12-29T00:01:00Z');
+      expect(one(1, true)).toBe('go');
+    });
+
+    it('failed checks cost no free check, but a chat cannot fail forever', () => {
+      const { one } = setup();
+      expect(one(1, false)).toBe('go');
+      for (let i = 0; i < DAILY_FREE; i++) expect(one(1, true)).toBe('go');
+      expect(one(1, true)).toBe('limit');
+      let went = 0;
+      for (let i = 0; i < 500; i++) if (one(3, false) === 'go') went++;
+      expect(went).toBe(DAILY_TRIES);
+    });
+
+    it('one check at a time per chat, then a short pause', () => {
+      const { g, pass } = setup({ pauseMs: 10_000 });
+      expect(g.start(1)).toBe('go');
+      expect(g.start(1)).toBe('busy');
+      g.done(1, true);
+      pass(9_999);
+      expect(g.start(1)).toBe('busy');
+      pass(1);
+      expect(g.start(1)).toBe('go');
+    });
+
+    it('many chats at once: only a few run, places come back exactly once', () => {
+      const { g } = setup({ maxRunning: 2 });
+      expect([g.start(1), g.start(2), g.start(3)]).toEqual(['go', 'go', 'full']);
+      g.done(1, false);
+      g.done(1, false);
+      expect([g.start(3), g.start(4)]).toEqual(['go', 'full']);
+    });
+
+    it('a check that runs over midnight keeps its lock and frees its place', () => {
+      const { g, set, pass } = setup({ maxRunning: 1 });
+      set('2026-12-28T23:59:59Z');
+      expect(g.start(1)).toBe('go');
+      pass(2_000);
+      expect([g.start(1), g.start(2)]).toEqual(['busy', 'full']);
+      g.done(1, true);
+      expect(g.start(2)).toBe('go');
+    });
   });
 
   it('button carries one bit and no text', () => {

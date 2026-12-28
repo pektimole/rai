@@ -24,7 +24,8 @@ Off as long as `RAI_AI_CHECK_URL` is not in the bot's `.env`. Before switching i
 2. The relay runs next to the bot: `node packages/core/dist/explain-relay.js` as its own user service, `OPENROUTER_API_KEY` in its own env file, not in the bot's.
 3. Model and wording match. The relay pins DeepSeek V4.1 Flash at Doubleword in the EU, and the bot's text (`AI_COPY`) says so. Whoever changes `RAI_CLOUD_MODEL` or `RAI_CLOUD_PROVIDER` changes the text too. Not Mistral 5 Flash: it is a preview model, Mistral may train on what it gets.
 4. The website's privacy page names the AI check, Doubleword and OpenRouter.
-5. `RAI_AI_CHECK_URL=http://127.0.0.1:8787` in the bot's `.env`, restart, test with an invented message.
+5. The OpenRouter key has its own hard spending limit. The relay's limits (500 a day, 100 an hour, kept over a restart in `~/.rai/relay-count.json`) and the bot's (10 answers and 20 tries per chat and day, one at a time) come before it, the key limit is the last stop. `RAI_ALERT_WEBHOOK` in the relay's env file sends one line at 50% and one at 100% of the day.
+6. `RAI_AI_CHECK_URL=http://127.0.0.1:8787` in the bot's `.env`, restart, test with an invented message.
 
 Off again: remove the line, restart.
 

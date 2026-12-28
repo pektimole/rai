@@ -22,7 +22,7 @@ import { Bot, InlineKeyboard } from 'grammy';
 import { scanForChat, welcomeMessage, helpMessage, privacyMessage, nonTextMessage, errorMessage } from './handler.js';
 import { formatStatsReply } from './stats.js';
 import { langFrom } from './scam-signals.js';
-import { AI_BUTTON, AI_COPY, aiCheck, buttonData, dailyLimit } from './ai-check.js';
+import { AI_BUTTON, AI_COPY, aiCheck, aiGate, buttonData } from './ai-check.js';
 
 const token = process.env.RAI_TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -31,7 +31,7 @@ if (!token) {
 }
 
 const aiUrl = process.env.RAI_AI_CHECK_URL?.trim() || null;
-const aiLimit = dailyLimit();
+const gate = aiGate();
 
 const bot = new Bot(token);
 
@@ -88,12 +88,19 @@ bot.callbackQuery(AI_BUTTON, async (ctx) => {
     await ctx.reply(AI_COPY.gone[lang]);
     return;
   }
-  if (!aiLimit.take(chatId)) {
-    await ctx.answerCallbackQuery();
-    await ctx.reply(AI_COPY.limit[lang]);
+  const may = gate.start(chatId);
+  if (may === 'busy') {
+    // A small note on the button, no message: fast tapping must not make the bot write a lot.
+    await ctx.answerCallbackQuery({ text: AI_COPY.busy[lang] });
     return;
   }
-  await ctx.answerCallbackQuery({ text: AI_COPY.working[lang] });
+  if (may !== 'go') {
+    await ctx.answerCallbackQuery();
+    await ctx.reply(AI_COPY[may][lang]);
+    return;
+  }
+  // From here on the gate is taken: nothing before aiCheck may throw past it.
+  await ctx.answerCallbackQuery({ text: AI_COPY.working[lang] }).catch(() => undefined);
   // One tap, one check.
   await ctx.editMessageReplyMarkup().catch(() => undefined);
   await ctx.replyWithChatAction('typing').catch(() => undefined);
@@ -101,7 +108,7 @@ bot.callbackQuery(AI_BUTTON, async (ctx) => {
   // would hold up everyone else who writes to the bot.
   void aiCheck(text, lang, ctx.match[1] === '1', aiUrl)
     .then(async (answer) => {
-      if (!answer.ok) aiLimit.giveBack(chatId);
+      gate.done(chatId, answer.ok);
       await ctx.reply(answer.text, {
         link_preview_options: { is_disabled: true },
         reply_parameters: { message_id: original.message_id, allow_sending_without_reply: true },
