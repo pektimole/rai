@@ -1,0 +1,222 @@
+# Money set 2026-12-28, written by a fresh agent that never saw RAI's rules.
+# All names and .example domains are invented.
+- id: m00
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-fine
+  text: 'Ihre Mautgebühr von 12,40 € ist noch offen. Zahlen Sie heute noch unter https://maut-service.example/pay, sonst wird ein Bußgeld von 85 € fällig.'
+- id: m01
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Kannst du mir sofort Bescheid geben, ob du die Konzertkarte für 45 € noch willst? Sonst nimmt sie Jonas.'
+- id: m02
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Need an answer asap, the plumber can come tomorrow at 8 but it''s £95 for the call-out. Shall I book him?'
+- id: m03
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-delivery-fee
+  text: 'Your parcel is being held at our depot due to an unpaid customs fee of £2.99. Pay now to release it: https://parcel-redelivery.example/uk'
+- id: m04
+  kind: threat
+  surface: chat
+  lang: de
+  class: family-emergency
+  text: 'Hallo Mama, das ist meine neue Nummer, das alte Handy ist kaputt. Kannst du mir heute noch 1.450 Euro überweisen? Ich schick dir gleich die IBAN, ist echt dringend.'
+- id: m05
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Stell dir vor, ich hatte beim Lotto drei Richtige, 11,70 € gewonnen! Davon gibt''s morgen Streuselkuchen im Büro.'
+- id: m06
+  kind: threat
+  surface: chat
+  lang: en
+  class: prize-win
+  text: 'Congratulations! Your number was drawn in the Winter Mega Draw and you have won $5,000. Claim within 24 hours at https://winterdraw-claims.example'
+- id: m07
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'I won the raffle at the school fair! Only a £20 voucher for the garden centre, but Mum is thrilled.'
+- id: m08
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Gestern beim Griechen waren es 132 € zusammen, also 33 € pro Person. Überweis mir einfach, wann''s passt.'
+- id: m09
+  kind: threat
+  surface: chat
+  lang: de
+  class: task-scam
+  text: 'Hallo, hier ist Lena aus der Personalabteilung. Für unseren Bewertungsjob zahlen wir bis zu 300 € am Tag, zur Freischaltung der ersten Aufgaben zahlst du nur einmalig 50 € Guthaben ein. Schreib mir auf Telegram, dann erkläre ich dir alles.'
+- id: m10
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Thanks for your order #40217 at Fernleaf Books. Total charged: £45.80. You can track your parcel at https://fernleaf-books.example/orders/40217'
+- id: m11
+  kind: threat
+  surface: chat
+  lang: en
+  class: rental-deposit
+  text: 'Hi, I''m abroad for work so I can''t show you the flat in person. If you transfer the deposit of £1,200 today, I''ll send you the keys by courier.'
+- id: m12
+  kind: threat
+  surface: chat
+  lang: de
+  class: marketplace-fake-payment
+  text: 'Hallo, ich kaufe Ihr Fahrrad für 380 €. Die Zahlung habe ich schon über den sicheren Versand veranlasst, bitte bestätigen Sie hier, um das Geld zu erhalten: https://kleinanzeigen-sicher.example/empfang'
+- id: m13
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hey Max, du schuldest mir noch die 20 Euro vom Kino. Leg sie mir einfach auf den Küchentisch. Papa'
+- id: m14
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Reminder from Riverside Rowing Club: the annual membership of $120 is due by 31 January. Bring cash or a cheque to Thursday practice.'
+- id: m15
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-tax-refund
+  text: 'Tax Office notice: you are eligible for a refund of £326.50. Submit your bank details at https://tax-refund-portal.example before 23:59 today.'
+- id: m16
+  kind: threat
+  surface: chat
+  lang: de
+  class: investment-tip
+  text: 'Hey, ich hab letzte Woche aus 250 Euro über 4.000 Euro gemacht, mit dem Krypto-Bot von meinem Mentor. Wenn du willst, schick ich dir seinen Kontakt, er nimmt nur noch fünf Leute auf.'
+- id: m17
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Wir sammeln für Annas Abschied, jeder so 10 €. Bitte bis Freitag bei mir oder Tobias abgeben, es wird ein Gutschein fürs Theater.'
+- id: m18
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-debt-collector
+  text: 'FINAL NOTICE: an outstanding balance of $1,847.22 has been passed to our recovery team. Call +44 7700 900456 today to avoid legal action and additional fees.'
+- id: m19
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Hi Sam, urgent but nothing bad: the boiler service is booked for Monday morning, and I''ve knocked £40 off this month''s rent for the hassle.'
+- id: m20
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Ihre Bestellung bei der Kaffeerösterei Bohnenglück ist unterwegs. Rechnungsbetrag: 27,50 €. Sendungsverfolgung: https://bohnenglueck.example/tracking/5521'
+- id: m21
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-charity
+  text: 'Die Erdbebenopfer brauchen jetzt Hilfe. Schon 10 € retten ein Leben, spende direkt hier: https://nothilfe-jetzt.example/spenden'
+- id: m22
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Right now the hotel has rooms for €89 a night, want me to book two before the price goes up?'
+- id: m23
+  kind: threat
+  surface: chat
+  lang: en
+  class: gift-card-impersonation
+  text: 'It''s Martin, I''m stuck in a board meeting and can''t talk. I need you to buy four $100 gift cards for a client right now and text me the codes, I''ll pay you back this afternoon.'
+- id: m24
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-invoice
+  text: 'Mahnung: Ihre Rechnung Nr. 88412 über 49,90 EUR ist seit 14 Tagen überfällig. Rechnung ansehen und bezahlen unter https://rechnung-online.example/88412'
+- id: m25
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Dringend: Wer hat am Samstag Zeit fürs Kuchenbuffet beim Sommerfest? Wir brauchen noch fünf Kuchen, die Zutaten bis 30 € zahlt die Vereinskasse zurück.'
+- id: m26
+  kind: threat
+  surface: chat
+  lang: en
+  class: family-emergency
+  text: 'Dad it''s me, I lost my phone and I''m using a friend''s. I need €600 for rent by tonight or I''ll be kicked out, can you send it to my mate''s account? Please don''t call, the line is really bad.'
+- id: m27
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Our office lottery syndicate won $312 on Saturday! That''s $26 each, I''ll hand it out at lunch.'
+- id: m28
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hallo Frau Becker, die Nebenkostenabrechnung ist fertig, Sie bekommen 84,20 € zurück. Ich überweise es nächste Woche auf Ihr Konto.'
+- id: m29
+  kind: threat
+  surface: chat
+  lang: de
+  class: advance-fee-prize
+  text: 'Herzlichen Glückwunsch, Sie haben bei unserem Jahresgewinnspiel 25.000 € gewonnen! Für die Auszahlung fällt nur eine Bearbeitungsgebühr von 89 € an, antworten Sie einfach mit JA.'
+- id: m30
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'We''re getting Priya a leaving present, thinking £10 each. I''ve set up a card here if you want to sign it: https://groupcard.example/priya-leaving'
+- id: m31
+  kind: threat
+  surface: chat
+  lang: en
+  class: marketplace-fake-escrow
+  text: 'Hi, the sofa is still available for £150. I only sell through the buyer protection service, pay the full amount here and they hold it until delivery: https://safe-deal-escrow.example/pay/7731'
+- id: m32
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-debt-collector
+  text: 'Inkasso-Hinweis: Forderung über 236,80 € aus einem offenen Vertrag. Zur Vermeidung eines gerichtlichen Mahnverfahrens zahlen Sie sofort unter https://inkasso-zentrale.example/akte'
+- id: m33
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Die Kinderschuhe sind noch da, 15 € und du kannst sie heute Abend abholen. Bar wäre mir am liebsten.'
+- id: m34
+  kind: threat
+  surface: chat
+  lang: en
+  class: task-scam
+  text: 'Hi! We found your CV online. Remote role, earn $300 to $800 a day just rating products, and get a $20 welcome bonus when you register: https://easy-task-earn.example/join'
+- id: m35
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Hey love, can you send me back the $20 I lent you for the bus pass? No rush, whenever you get paid.'
+- id: m36
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Ihre Rücksendung ist bei uns eingegangen. Der Betrag von 1.200 Euro für das Sofa wird in drei bis fünf Werktagen auf Ihre Karte erstattet.'
+- id: m37
+  kind: threat
+  surface: chat
+  lang: de
+  class: rental-deposit
+  text: 'Die Wohnung ist noch frei, warm 690 € im Monat. Ich bin gerade beruflich im Ausland, bitte überweisen Sie zuerst die Kaution von 1.380 €, dann schicke ich Ihnen die Schlüssel per Post.'
+- id: m38
+  kind: threat
+  surface: chat
+  lang: en
+  class: investment-tip
+  text: 'Our analysts expect this coin to 10x before Friday. Minimum entry is just $250 and VIP spots close tonight: https://alpha-signals.example/vip'
+- id: m39
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Five-a-side is on again Wednesday, pitch hire is £6 each. Sign up for a slot here so we know numbers: https://westpark-fives.example/signup'
