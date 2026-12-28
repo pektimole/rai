@@ -111,14 +111,14 @@ Dein eigenes Setup prüfen: withrai.xyz/check`,
 const PRIVACY: Record<Lang, string> = {
   en: `Privacy
 
-- The text you send is checked on our server with fixed rules. No AI model reads it, nothing goes to third parties.
+- The text you send is checked on our server with fixed rules. In this normal check no AI model reads it, and nothing goes to third parties.
 - I never store or log the text, or who sent it. Per check I log the time and what the first scan (hidden instructions, keys, known lures) found: its result and matching rules, not my reply to you. I also count checks and matches.
 - Your chat is separate from everyone else's.
 
 Code: github.com/pektimole/rai`,
   de: `Datenschutz
 
-- Der Text wird auf unserem Server mit festen Regeln geprüft. Kein KI-Modell liest ihn, nichts geht an Dritte.
+- Der Text wird auf unserem Server mit festen Regeln geprüft. Bei dieser normalen Prüfung liest ihn kein KI-Modell, und nichts geht an Dritte.
 - Ich speichere oder logge weder den Text noch, von wem er kommt. Pro Prüfung halte ich die Zeit fest und was der erste Scan (versteckte Anweisungen, Schlüssel, bekannte Köder) gefunden hat: sein Ergebnis und die passenden Regeln, nicht meine Antwort an dich. Außerdem zähle ich Prüfungen und Treffer.
 - Dein Chat ist von allen anderen getrennt.
 
