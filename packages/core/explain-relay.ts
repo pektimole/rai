@@ -13,10 +13,17 @@
  * Env: OPENROUTER_API_KEY (required), RAI_CLOUD_MODEL (default
  * deepseek/deepseek-v4.1-flash-1214), RAI_CLOUD_PROVIDER (default
  * doubleword/fp8/eu; the bot names this host to people), RAI_RELAY_DAILY_MAX (default 500, global ceiling,
- * resets at UTC midnight), RAI_RELAY_PORT (default 8787).
+ * resets at UTC midnight), RAI_RELAY_HOURLY_MAX (default 100, so a burst cannot use up
+ * the whole day), RAI_RELAY_STATE (file that keeps today's number over a restart, default
+ * ~/.rai/relay-count.json: a day and a count, nothing about anyone), RAI_ALERT_WEBHOOK
+ * (optional, Slack-style incoming webhook, told once at 50% and once at 100% of the day),
+ * RAI_RELAY_PORT (default 8787).
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { explain, openRouterCall, type ModelCall } from './explain.js';
 
@@ -28,6 +35,12 @@ export interface RelayOptions {
   call: ModelCall;
   model: string;
   dailyMax?: number;
+  /** Ceiling for any 60 minutes. Default: no extra limit. */
+  hourlyMax?: number;
+  /** Where today's count survives a restart. Unset = memory only. */
+  stateFile?: string;
+  /** Told once a day at 50% and once at 100%. Numbers only, never text. */
+  alert?: (message: string) => void;
   /** Log sink. Receives metadata only, never text. */
   log?: (line: string) => void;
   now?: () => Date;
@@ -62,6 +75,37 @@ export function createRelay(opts: RelayOptions): Server {
   const now = opts.now ?? (() => new Date());
   let day = now().toISOString().slice(0, 10);
   let count = 0;
+  const hourlyMax = opts.hourlyMax ?? Infinity;
+  let recent: number[] = [];
+  const told = new Set<number>();
+  if (opts.stateFile) {
+    try {
+      const s = JSON.parse(fs.readFileSync(opts.stateFile, 'utf8')) as { day?: unknown; count?: unknown };
+      if (s.day === day && Number.isSafeInteger(s.count) && (s.count as number) > 0) count = s.count as number;
+    } catch {
+      // No file yet or unreadable: start at zero, the spending limit on the key still holds.
+    }
+    for (const part of [0.5, 1]) if (count >= dailyMax * part) told.add(part);
+  }
+  const countOne = () => {
+    count++;
+    recent.push(now().getTime());
+    if (opts.stateFile) {
+      try {
+        fs.mkdirSync(path.dirname(opts.stateFile), { recursive: true });
+        fs.writeFileSync(opts.stateFile, JSON.stringify({ day, count }));
+      } catch {
+        log('relay count not saved');
+      }
+    }
+    for (const part of [0.5, 1]) {
+      if (count < dailyMax * part || told.has(part)) continue;
+      told.add(part);
+      const line = `RAI AI check: ${count} of ${dailyMax} checks used today (${part * 100}%)`;
+      log(line);
+      opts.alert?.(line);
+    }
+  };
 
   return createServer(async (req, res) => {
     const started = Date.now();
@@ -80,6 +124,13 @@ export function createRelay(opts: RelayOptions): Server {
       if (today !== day) {
         day = today;
         count = 0;
+        told.clear();
+      }
+      const hourAgo = now().getTime() - 3_600_000;
+      recent = recent.filter((t) => t > hourAgo);
+      if (recent.length >= hourlyMax) {
+        status = 429;
+        return send(res, status, { error: 'hourly_limit' });
       }
       if (count >= dailyMax) {
         status = 429;
@@ -101,7 +152,12 @@ export function createRelay(opts: RelayOptions): Server {
         status = 400;
         return send(res, status, { error: 'text_required' });
       }
-      count++;
+      // Reading the body took a moment: others may have taken the last places meanwhile.
+      if (count >= dailyMax || recent.length >= hourlyMax) {
+        status = 429;
+        return send(res, status, { error: 'daily_limit' });
+      }
+      countOne();
       const result = await explain(
         { content: parsed.text, kind: typeof parsed.kind === 'string' ? parsed.kind : undefined },
         { tiers: [{ tier: 'cloud', model: opts.model, call: opts.call }] },
@@ -127,7 +183,24 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const model = process.env.RAI_CLOUD_MODEL || 'deepseek/deepseek-v4.1-flash-1214';
   const provider = process.env.RAI_CLOUD_PROVIDER || 'doubleword/fp8/eu';
   const port = Number(process.env.RAI_RELAY_PORT || 8787);
-  createRelay({ call: openRouterCall(model, key, undefined, [provider]), model, dailyMax: Number(process.env.RAI_RELAY_DAILY_MAX || 500) }).listen(port, '127.0.0.1', () =>
-    console.log(`explain-relay on 127.0.0.1:${port}, model ${model}`),
-  );
+  // A typo in the env must not switch a limit off (NaN compares false with everything).
+  const limit = (name: string, fallback: number) => {
+    const n = Number(process.env[name] || fallback);
+    if (Number.isSafeInteger(n) && n > 0) return n;
+    console.error(`explain-relay: ${name} is not a positive whole number`);
+    process.exit(2);
+  };
+  const hook = process.env.RAI_ALERT_WEBHOOK;
+  createRelay({
+    call: openRouterCall(model, key, undefined, [provider]),
+    model,
+    dailyMax: limit('RAI_RELAY_DAILY_MAX', 500),
+    hourlyMax: limit('RAI_RELAY_HOURLY_MAX', 100),
+    stateFile: process.env.RAI_RELAY_STATE || path.join(os.homedir(), '.rai', 'relay-count.json'),
+    alert: hook
+      ? (text) => void fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(10_000) })
+          .then((r) => { if (!r.ok) console.error(`relay alert not delivered (${r.status})`); })
+          .catch(() => console.error('relay alert not delivered'))
+      : undefined,
+  }).listen(port, '127.0.0.1', () => console.log(`explain-relay on 127.0.0.1:${port}, model ${model}`));
 }
