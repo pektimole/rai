@@ -11,7 +11,8 @@
  * nowhere else; callers must say so to the user before sending.
  *
  * Env: OPENROUTER_API_KEY (required), RAI_CLOUD_MODEL (default
- * mistralai/mistral-5-flash), RAI_RELAY_DAILY_MAX (default 500, global ceiling,
+ * deepseek/deepseek-v4.1-flash-1214), RAI_CLOUD_PROVIDER (default
+ * doubleword/fp8/eu; the bot names this host to people), RAI_RELAY_DAILY_MAX (default 500, global ceiling,
  * resets at UTC midnight), RAI_RELAY_PORT (default 8787).
  */
 
@@ -123,9 +124,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.error('explain-relay: OPENROUTER_API_KEY is not set');
     process.exit(2);
   }
-  const model = process.env.RAI_CLOUD_MODEL || 'mistralai/mistral-5-flash';
+  const model = process.env.RAI_CLOUD_MODEL || 'deepseek/deepseek-v4.1-flash-1214';
+  const provider = process.env.RAI_CLOUD_PROVIDER || 'doubleword/fp8/eu';
   const port = Number(process.env.RAI_RELAY_PORT || 8787);
-  createRelay({ call: openRouterCall(model, key), model, dailyMax: Number(process.env.RAI_RELAY_DAILY_MAX || 500) }).listen(port, '127.0.0.1', () =>
+  createRelay({ call: openRouterCall(model, key, undefined, [provider]), model, dailyMax: Number(process.env.RAI_RELAY_DAILY_MAX || 500) }).listen(port, '127.0.0.1', () =>
     console.log(`explain-relay on 127.0.0.1:${port}, model ${model}`),
   );
 }

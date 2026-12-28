@@ -20,8 +20,8 @@ const RELAY_TIMEOUT_MS = 40_000;
 
 export const AI_COPY = {
   offer: {
-    en: 'Want a closer look? The AI check sends this one message to Mistral in the EU, through OpenRouter. Only if you tap.',
-    de: 'Genauer hinschauen? Die KI-Prüfung schickt diese eine Nachricht an Mistral in der EU, über OpenRouter. Nur wenn du tippst.',
+    en: 'Want a closer look? The AI check sends this one message to a DeepSeek model that runs in the EU, at Doubleword, through OpenRouter. Not to DeepSeek itself. Only if you tap.',
+    de: 'Genauer hinschauen? Die KI-Prüfung schickt diese eine Nachricht an ein DeepSeek-Modell, das in der EU läuft, bei Doubleword, über OpenRouter. Nicht an DeepSeek selbst. Nur wenn du tippst.',
   },
   button: { en: 'Check with AI', de: 'Mit KI prüfen' },
   working: { en: 'Checking, about 10 seconds.', de: 'Ich prüfe, das dauert etwa 10 Sekunden.' },
@@ -42,15 +42,15 @@ export const AI_COPY = {
     de: 'Meine festen Regeln haben in der Nachricht etwas gesehen. Wenn beide sich widersprechen, prüf auf einem anderen Weg, bevor du etwas tust.',
   },
   privacy: {
-    en: '\n\nAI check, only when you tap the button\n\n- That one message goes to an AI model from Mistral, processed in the EU, through OpenRouter. Nothing else about you goes along.\n- I do not store the message or the answer.\n- I keep a count per chat in memory for the daily limit. It is gone after a day or a restart.',
-    de: '\n\nKI-Prüfung, nur wenn du auf den Button tippst\n\n- Diese eine Nachricht geht an ein KI-Modell von Mistral, verarbeitet in der EU, über OpenRouter. Sonst geht nichts über dich mit.\n- Ich speichere weder die Nachricht noch die Antwort.\n- Für das Tageslimit zähle ich pro Chat im Arbeitsspeicher mit. Das ist nach einem Tag oder einem Neustart weg.',
+    en: '\n\nAI check, only when you tap the button\n\n- That one message goes to DeepSeek V4.1 Flash, an open AI model. It runs at Doubleword in the EU, not at DeepSeek, and is reached through OpenRouter. Nothing else about you goes along.\n- RAI only uses AI providers listed as neither storing messages nor training on them.\n- I do not store the message or the answer.\n- I keep a count per chat in memory for the daily limit. It is gone after a day or a restart.',
+    de: '\n\nKI-Prüfung, nur wenn du auf den Button tippst\n\n- Diese eine Nachricht geht an DeepSeek V4.1 Flash, ein offenes KI-Modell. Es läuft bei Doubleword in der EU, nicht bei DeepSeek, und wird über OpenRouter erreicht. Sonst geht nichts über dich mit.\n- RAI nutzt nur KI-Anbieter, die laut Liste keine Nachrichten speichern und nicht damit trainieren.\n- Ich speichere weder die Nachricht noch die Antwort.\n- Für das Tageslimit zähle ich pro Chat im Arbeitsspeicher mit. Das ist nach einem Tag oder einem Neustart weg.',
   },
 } satisfies Record<string, Record<Lang, string>>;
 
 const CHECKED: Record<ExplainResult['lang'], string> = {
-  en: 'Checked with AI (Mistral, in the EU). I stored nothing. A signal, not a verdict. You decide.',
-  de: 'Mit KI geprüft (Mistral, in der EU). Ich habe nichts gespeichert. Ein Signal, kein Urteil. Du entscheidest.',
-  es: 'Revisado con IA (Mistral, en la UE). No he guardado nada. Una señal, no un veredicto. Tú decides.',
+  en: 'Checked with AI (DeepSeek model, run in the EU). I stored nothing. A signal, not a verdict. You decide.',
+  de: 'Mit KI geprüft (DeepSeek-Modell, läuft in der EU). Ich habe nichts gespeichert. Ein Signal, kein Urteil. Du entscheidest.',
+  es: 'Revisado con IA (modelo DeepSeek, en la UE). No he guardado nada. Una señal, no un veredicto. Tú decides.',
 };
 
 /** Counts per chat, in memory only. A new day starts empty. */

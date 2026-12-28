@@ -162,9 +162,11 @@ describe('openRouterCall', () => {
     }) as typeof fetch;
     try {
       await openRouterCall('m', 'k')({ system: 's', user: 'u' });
+      expect(body.provider).toEqual({ zdr: true, data_collection: 'deny' });
+      await openRouterCall('m', 'k', undefined, ['host/eu'])({ system: 's', user: 'u' });
+      expect(body.provider).toEqual({ zdr: true, data_collection: 'deny', only: ['host/eu'] });
     } finally {
       globalThis.fetch = real;
     }
-    expect(body.provider).toEqual({ zdr: true, data_collection: 'deny' });
   });
 });

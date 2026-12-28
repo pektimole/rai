@@ -21,7 +21,7 @@ describe('AI check button', () => {
     expect(r.ok).toBe(true);
     expect(r.text).toContain('What stands out\n- New account number');
     expect(r.text).toContain('1. Call them on a number you have');
-    expect(r.text).toContain('Mistral, in the EU');
+    expect(r.text).toContain('DeepSeek model, run in the EU');
     expect(r.text).toContain('You decide.');
   });
 
@@ -65,6 +65,6 @@ describe('AI check button', () => {
       expect(t).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(t).not.toMatch(/[\u2013\u2014]/);
     }
-    for (const t of Object.values(AI_COPY.offer)) expect(t).toMatch(/Mistral.*EU.*OpenRouter/);
+    for (const t of Object.values(AI_COPY.offer)) expect(t).toMatch(/DeepSeek.*EU.*Doubleword.*OpenRouter.*DeepSeek/);
   });
 });
