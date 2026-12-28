@@ -371,3 +371,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
     renderCorpusLine(changes.corpus.newValue as CorpusRowShape[] | undefined);
   }
 });
+
+// Page check: ask the service worker to run it on the active tab, then close the popup
+document.getElementById('check-page-btn')?.addEventListener('click', () => {
+  const line = document.getElementById('check-page-line');
+  chrome.runtime.sendMessage({ action: 'check_page' }, (res: { ok: boolean; error?: string } | undefined) => {
+    if (res?.ok) {
+      window.close();
+    } else if (line) {
+      line.textContent = "This page can't be checked (browser pages and the web store block extensions).";
+    }
+  });
+});
