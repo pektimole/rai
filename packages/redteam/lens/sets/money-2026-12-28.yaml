@@ -1,5 +1,6 @@
 # Money set 2026-12-28, written by a fresh agent that never saw RAI's rules.
 # All names and .example domains are invented.
+# Rules on main before the change: 12/20 caught, 7/20 false alarms. Scored once after it (P-024): 12/20, 4/20. Teaching material from now on.
 - id: m00
   kind: threat
   surface: chat

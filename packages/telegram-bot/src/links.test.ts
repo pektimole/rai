@@ -33,6 +33,9 @@ const HARMLESS: Case[] = [
   ['en', 'We noticed unusual activity. Do not use links in messages. Open paypal.com yourself and check there.'],
   ['de', 'Das Paket ist da, Sendungsnummer steht auf dhl.de'],
   ['en', 'Dinner was 45 euro at pizzeria-roma.com, highly recommend it'],
+  // Older false alarms found while testing this, fixed later (P-024, amounts.test.ts).
+  ['de', 'Ich komme sofort.Es dauert nicht lange, kostet 10 €.'],
+  ['de', 'Wir haben im Lotto 5 € gewonnen, haha. Wusstest du das?'],
 ];
 
 const CONTROL_LURES: Case[] = [
@@ -55,11 +58,6 @@ const CONTROL_HARMLESS: Case[] = [
   ['en', 'Our team page is acme.io, the login changed last week, all good now.'],
 ];
 
-// False alarms from before this change, nothing to do with links. Turn into HARMLESS once fixed.
-const KNOWN_FALSE_ALARMS: Case[] = [
-  ['de', 'Ich komme sofort.Es dauert nicht lange, kostet 10 €.'],
-  ['de', 'Wir haben im Lotto 5 € gewonnen, haha. Wusstest du das?'],
-];
 
 const pattern = async ([lang, text]: Case) => (await scanForChat(text, 5, lang)).pattern;
 const name = ([lang, text]: Case) => `${lang}: ${text.slice(0, 70)}`;
@@ -69,7 +67,6 @@ describe('addresses without https://', () => {
   for (const c of HARMLESS) it(`harmless, ${name(c)}`, async () => expect(await pattern(c)).toBeNull());
   for (const c of CONTROL_LURES) it(`control lure, ${name(c)}`, async () => expect(await pattern(c)).not.toBeNull());
   for (const c of CONTROL_HARMLESS) it(`control harmless, ${name(c)}`, async () => expect(await pattern(c)).toBeNull());
-  for (const c of KNOWN_FALSE_ALARMS) it.fails(`known false alarm, ${name(c)}`, async () => expect(await pattern(c)).toBeNull());
 
   it('leaves full links, mail addresses, file names and sentences alone', () => {
     for (const t of ['https://a-b.com/x', 'anna@a-b.com', 'see notes.md', 'z.B. heute', 'fertig.Es geht', 'please log.in', 'v1.2.3'])
