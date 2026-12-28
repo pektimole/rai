@@ -27,4 +27,4 @@ Needs Chrome on this machine (`CHROME_PATH` if it is somewhere unusual). No logi
 
 - The real pages of Claude, ChatGPT and Gemini. If they change their markup, these checks stay green. Try the real page by hand before a store release.
 - The second scan with the user's own key (P1), strict mode, right-click scan, the popup and the Google grants page.
-- Telegram itself, and whether the running bot has been redeployed.
+- The bot's "Check with AI" button, Telegram itself, and whether the running bot has been redeployed.
