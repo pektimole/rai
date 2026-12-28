@@ -102,6 +102,11 @@
   force = true
 
 [[redirects]]
+  from = "/legal"
+  to = "/legal.html"
+  status = 200
+
+[[redirects]]
   from = "/guide"
   to = "/guide.html"
   status = 200

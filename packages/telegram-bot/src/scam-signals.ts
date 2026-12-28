@@ -11,6 +11,8 @@
  * Each named pattern maps to a Busted Library entry on withrai.xyz/busted.
  */
 
+import { spellOutLinks } from './links.js';
+
 export type Lang = 'de' | 'en';
 
 export type SignalKey =
@@ -145,13 +147,17 @@ export function classify(
   secretExposed = false,
   p0Signals: Array<'login_lure' | 'bank_details_changed'> = [],
 ): ScamFinding {
-  const s = new Set(findSignals(text));
+  const s = new Set(findSignals(spellOutLinks(text)));
   if (agentInstructions) s.add('agent_instructions');
   if (secretExposed) s.add('secret_exposed');
   for (const k of p0Signals) s.add(k);
   const has = (k: SignalKey) => s.has(k);
   const pay = has('money_request') || has('gift_cards') || has('code_request');
   const anyLink = has('link') || has('short_link');
+  // The catch-all below has no story to lean on, so a plain domain is not enough there.
+  const clearLink = RX.link.test(spellOutLinks(text, 'path')) || has('short_link');
+  // Parcels and prizes are everyday topics too: an ordinary shop name is not a link to worry about.
+  const oddLink = RX.link.test(spellOutLinks(text, 'odd')) || has('short_link');
   let pattern: PatternId | null = null;
 
   if (has('agent_instructions')) pattern = 'hidden-instructions-for-agents';
@@ -162,9 +168,9 @@ export function classify(
   else if (has('family_new_number') && (pay || has('urgency'))) pattern = 'hi-mum-new-number';
   else if (has('bank_account_alert') && (anyLink || has('urgency') || has('code_request'))) pattern = 'fake-bank-verify-1h';
   else if (has('boss_pressure') && pay) pattern = 'boss-voice-note';
-  else if (has('parcel') && (anyLink || has('money_request'))) pattern = 'parcel-fee';
-  else if (has('prize_or_crypto') && (anyLink || pay)) pattern = 'prize-or-investment';
-  else if ([has('urgency'), pay, anyLink, has('short_link')].filter(Boolean).length >= 2) pattern = 'pressure-and-payment';
+  else if (has('parcel') && (oddLink || has('money_request'))) pattern = 'parcel-fee';
+  else if (has('prize_or_crypto') && (oddLink || pay)) pattern = 'prize-or-investment';
+  else if ([has('urgency'), pay, clearLink, has('short_link')].filter(Boolean).length >= 2) pattern = 'pressure-and-payment';
   else if (has('family_new_number')) pattern = 'hi-mum-new-number';
 
   return { pattern, signals: [...s] };
