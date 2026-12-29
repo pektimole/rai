@@ -61,6 +61,26 @@ const AMOUNT = String.raw`(\d+[.,]?\d*\s?(€|eur\b|euro|\$|usd)|€\s?\d+)`;
 const ASK_WORD = String.raw`(zahl|bezahl|[üu]berweis|schick|\bsend|\bpay|\bwire|transfer|brauch|\bneed|leih|\blend|borrow|\bclaim|abhol|auszahl|geb[üu]hr|\bfees?\b|deposit|kaution|vorkasse)`;
 const SUM_ASKED = new RegExp(`${ASK_WORD}[^.!?\\n]{0,25}${AMOUNT}|${AMOUNT}[^.!?\\n]{0,25}${ASK_WORD}`, 'i');
 
+// P-029: "Kostet 10 €, ich zahle" was read as an ask. When the sender says they
+// pay, that money goes the other way: "ich zahle", "das übernehme ich", "hab dir
+// 20 € überwiesen", "I'll pay", "I've paid", "my treat". Such phrases are blanked
+// (same length, so the distance windows above stay the same) before the weak
+// patterns look for an ask. Any other ask in the message still counts:
+// "Ich zahle es dir morgen zurück, überweis mir jetzt 300 €" stays a request.
+const SENDER_PAYS = new RegExp(
+  [
+    String.raw`\bich (zahl|bezahl|[üu]bernehm|[üu]berweis|spendier|leg)\w*`,
+    String.raw`(?<![a-zäöüß])(zahl|bezahl|[üu]bernehm|[üu]berweis|spendier)\w* ich\b`,
+    String.raw`\b(ich )?hab(e)?\b[^.!?\n]{0,40}(?<![a-zäöüß])([üu]berwiesen|bezahlt|ausgelegt|gezahlt)\b`,
+    String.raw`\b(geht|gehen|ist) auf mich\b`,
+    String.raw`\bI(?:'ll|'m| will| am| can)? (?:just |already )?(?:pay|paying|cover|covering)\b`,
+    String.raw`\bI(?:'ve| have)? (?:just |already )?(?:paid|covered|transferred)\b`,
+    String.raw`\b(?:my treat|(?:is|are|it's|'s) on me)\b`,
+  ].join('|'),
+  'gi',
+);
+const blankSenderPays = (text: string) => text.replace(SENDER_PAYS, (m) => ' '.repeat(m.length));
+
 // login_lure + bank_details_changed come from RAI P0 (core, OL-719), not from RX.
 const RX: Record<Exclude<SignalKey, 'agent_instructions' | 'secret_exposed' | 'login_lure' | 'bank_details_changed' | 'breach_story' | 'breach_ask' | 'safe_account'>, RegExp> = {
   family_new_number:
@@ -170,7 +190,9 @@ export function classify(
   // In the two weak patterns a sum alone is a price or a story: it counts as an ask
   // only in words ("50 € zahlen", "fee of $30") or next to a link. The stronger
   // stories above (new number, boss, parcel) keep counting any sum.
-  const asked = MONEY_ASK.test(text) || SUM_ASKED.test(text) || has('gift_cards') || has('code_request');
+  // P-029: money the sender pays is not an ask (see SENDER_PAYS).
+  const askText = blankSenderPays(text);
+  const asked = MONEY_ASK.test(askText) || SUM_ASKED.test(askText) || has('gift_cards') || has('code_request');
   const weakPay = asked || (has('money_request') && clearLink);
   let pattern: PatternId | null = null;
 
