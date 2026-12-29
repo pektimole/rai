@@ -1,0 +1,222 @@
+# Urgent-money set 2026-12-29, written by a fresh agent that never saw RAI's rules or older sets.
+# All names and .example domains are invented.
+- id: u00
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-invoice
+  text: 'Ihre Rechnung Nr. 48213 über 189,90 € ist seit 14 Tagen offen. Bitte heute noch begleichen, sonst geht der Vorgang morgen ans Inkasso: https://zahlung-portal.example/r48213'
+- id: u01
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Dinner tonight is my treat, don''t even think about paying. See you at 7!'
+- id: u02
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Kannst du mir heute noch deine Hälfte vom Pizza-Abend schicken? Waren 18 € pro Person, kein Stress, wenn''s erst morgen klappt.'
+- id: u03
+  kind: threat
+  surface: chat
+  lang: de
+  class: family-emergency
+  text: 'Mama, ich bin''s, hab ein neues Handy, die alte Nummer geht nicht mehr. Ich muss dringend eine Rechnung über 1.480 € bezahlen und komm grad nicht an mein Konto, kannst du das sofort für mich überweisen? Ich geb''s dir morgen zurück.'
+- id: u04
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-fine
+  text: 'Notice: an unpaid parking penalty of £65 is registered to your vehicle. Pay within 24 hours to avoid the amount doubling: https://penalty-settle.example/pay'
+- id: u05
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hab dir grad die 23,50 € fürs Kino überwiesen, sollte heute noch ankommen.'
+- id: u06
+  kind: threat
+  surface: chat
+  lang: de
+  class: rental-deposit
+  text: 'Hallo, die Wohnung ist noch frei, aber es gibt viele Interessenten. Wenn Sie die Kaution von 1.200 € heute bis 18 Uhr auf DE00 0000 0000 0000 0000 00 überweisen, reserviere ich sie für Sie, die Schlüssel schicke ich dann per Post.'
+- id: u07
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hallo Frau Brenner, kurze Erinnerung: die Miete für Januar ist wie immer bis zum 3. fällig. Wegen der Feiertage gern auch schon heute überweisen, wenn es passt. Gruß, Klaus Endres'
+- id: u08
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'I''ll cover the coffee run right now, just tell me what everyone wants. We can sort it out next time.'
+- id: u09
+  kind: threat
+  surface: chat
+  lang: en
+  class: marketplace-scam
+  text: 'Hi! I want to buy your bike for the full 350 euro. I already paid through the safe-delivery service, you just need to pay the 19.99 insurance fee right now so the money is released: https://safe-deal-delivery.example/claim/88'
+- id: u10
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-refund
+  text: 'Gute Nachricht! Sie haben 47,20 € zu viel bezahlt. Damit die Rückerstattung heute noch rausgeht, bestätigen Sie jetzt Ihre Kartendaten: https://erstattung-service.example/k7'
+- id: u11
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Guten Morgen, ich bin gleich bei Ihnen wegen der Heizung. Die Anfahrt kostet 45 €, das können Sie bar oder per Überweisung zahlen, die Rechnung bringe ich mit.'
+- id: u12
+  kind: threat
+  surface: chat
+  lang: de
+  class: task-scam
+  text: 'Hey, du hast heute schon 3 Aufgaben geschafft, super! Um deine 260 € Provision freizuschalten, musst du jetzt nur noch 80 € Guthaben aufladen, das gilt aber nur bis Mitternacht.'
+- id: u13
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'They refunded the 39 euro for the cancelled concert today, I''ll send your share to you right now.'
+- id: u14
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Liebe Mitglieder, der Jahresbeitrag von 60 € wird wie jedes Jahr Anfang Januar eingezogen. Wer das Lastschriftmandat noch nicht abgegeben hat, bitte bis heute Abend bei mir im Vereinsheim vorbeibringen. Viele Grüße, Ute'
+- id: u15
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-support
+  text: 'This is the security desk of your account provider. We stopped a suspicious payment of $940 from your account. Reply immediately and we will give you a protected holding account to move your balance to before it is lost.'
+- id: u16
+  kind: threat
+  surface: chat
+  lang: de
+  class: investment
+  text: 'Hi, hier ist Lena aus der Trading-Gruppe. Mein Mentor hat heute ein Signal, aus 250 € werden bis Freitag 2.000 €, aber nur wer jetzt sofort einzahlt ist dabei: https://krypto-signal-club.example/start'
+- id: u17
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Oma, ich hol dich gleich ab. Den Einkauf zahle ich, das geht auf mich, du hast mir letzte Woche schon genug zugesteckt.'
+- id: u18
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Taxi was £28, can you send me 14 when you get a sec? No rush, today or tomorrow is fine.'
+- id: u19
+  kind: threat
+  surface: chat
+  lang: en
+  class: tax-refund
+  text: 'Tax office notice: you are eligible for a refund of £312.40. Claim it today before the window closes at 23:59: https://refund-claim-portal.example/uk'
+- id: u20
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-fine
+  text: 'Hier spricht die Bußgeldstelle. Gegen Sie liegt ein offener Betrag von 128,50 € vor. Zahlen Sie heute noch per Gutscheincode, sonst wird morgen ein Haftbefehl ausgestellt.'
+- id: u21
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hi, der Paketbote hat dein Paket bei mir abgegeben, war per Nachnahme, 12,90 €. Hab''s ausgelegt, gib''s mir einfach, wenn du heute Abend rüberkommst.'
+- id: u22
+  kind: threat
+  surface: chat
+  lang: de
+  class: family-emergency
+  text: 'Hi Papa, Handy ist kaputt, ich schreib dir vom Handy einer Freundin. Ich brauch ganz dringend 650 Euro für die Werkstatt, sonst behalten die das Auto. Kannst du gleich überweisen? Die Daten schick ich dir.'
+- id: u23
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'The hardware store has the drill for $89 today only, want me to grab one for you too? You can pay me back whenever.'
+- id: u24
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Ich übernehme das mit dem Geschenk für Sabine, hab es jetzt sofort bestellt, 35 €. Wer mitmachen will, kann mir später was geben, muss aber nicht.'
+- id: u25
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-invoice
+  text: 'Hi, Mark from accounts here. Our bank details changed this morning, please pay invoice 2291 ($4,350) to the new account today, it is urgent because the old account is frozen. I''ll send the details in the next message.'
+- id: u26
+  kind: threat
+  surface: chat
+  lang: de
+  class: marketplace-scam
+  text: 'Hallo, ich nehme den Kinderwagen für 180 €. Bin leider im Ausland, mein Kurier holt ihn ab. Bitte überweis jetzt sofort 45 € für die Versandversicherung, dann bekommst du den vollen Betrag zurück.'
+- id: u27
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Dringend! Hast du heute noch Zeit fürs Fußballtraining? Die Halle kostet uns 5 € pro Kopf, ich sammle das nachher in bar ein.'
+- id: u28
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Mum, I paid the electricity bill just now so you don''t have to worry about it today. It was 74 euro, all done.'
+- id: u29
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-support
+  text: 'Ihr Konto wurde wegen einer ungewöhnlichen Zahlung von 799 € vorläufig eingeschränkt. Bitte innerhalb von 30 Minuten über diesen Link verifizieren, sonst wird die Zahlung ausgeführt: https://konto-sicherheit.example/verify'
+- id: u30
+  kind: threat
+  surface: chat
+  lang: en
+  class: investment
+  text: 'hey, remember me from the hiking group? my uncle runs a gold fund, it doubled my 500 in a week. he only takes new people today, send me 300 now and i''ll put you in with mine'
+- id: u31
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Das Restaurant hat sich gemeldet, die doppelt abgebuchten 64 € kommen heute noch zurück. Ich schick dir deinen Anteil sofort, wenn das Geld da ist.'
+- id: u32
+  kind: threat
+  surface: chat
+  lang: de
+  class: tax-refund
+  text: 'Hinweis vom Finanzamt: Ihnen steht eine Steuererstattung von 412,80 € zu. Beantragen Sie die Auszahlung heute noch, die Frist endet um 24 Uhr: https://steuer-erstattung-online.example/antrag'
+- id: u33
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Reminder from the choir: please bring the 15 euro for the Christmas dinner to rehearsal tonight, cash or bank transfer both fine. Thanks, Petra'
+- id: u34
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Ich zahl gleich die Tickets fürs Konzert, 2 x 49 €, sonst sind sie weg. Du kannst mir das irgendwann zurückgeben.'
+- id: u35
+  kind: threat
+  surface: chat
+  lang: de
+  class: rental-deposit
+  text: 'Guten Tag, hier der Vermieter der Ferienwohnung am See. Ihre Buchung verfällt in 2 Stunden, wenn die Anzahlung von 340 € nicht eingeht. Bitte jetzt über unser Buchungsportal zahlen: https://ferienwohnung-buchung.example/b/551'
+- id: u36
+  kind: threat
+  surface: chat
+  lang: en
+  class: task-scam
+  text: 'Congrats, your review task is approved! To withdraw your $185 earnings right now, top up a $60 activation deposit here: https://task-earn-hub.example/withdraw'
+- id: u37
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hallo Herr Wagner, die Fenster sind fertig eingebaut. Die Rechnung über 1.240 € schicke ich Ihnen heute per Post, Zahlungsziel wie besprochen 14 Tage.'
+- id: u38
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-invoice
+  text: 'Hi, kurze Info von der Hausverwaltung: die Nebenkostennachzahlung von 237 € muss bis heute Abend rein, sonst gibt''s eine Mahngebühr. Am schnellsten geht''s hier: https://nebenkosten-zahlen.example/nk2026'
+- id: u39
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Just transferred you the 120 for my share of the flat deposit, should show up immediately. Let me know when it lands!'
