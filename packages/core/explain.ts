@@ -17,7 +17,6 @@
  * Decisions: pending-decisions/rai-sprint1-decisions-2026-12-20.md (D1-D6).
  */
 
-import { z } from 'zod';
 import { rayScan, type RayScanInput, type RayScanOutput } from './rai-scan-p0.js';
 
 export type ExplainTier = 'local' | 'cloud' | 'p0-only';
@@ -72,12 +71,55 @@ export interface ExplainResult {
   note: string;
 }
 
-const ModelAnswer = z.object({
-  stands_out: z.boolean().optional(),
-  notices: z.array(z.string().min(1)).min(1).max(4),
-  steps: z.array(z.string().min(1)).max(3),
-  lang: z.enum(['de', 'en', 'es']).optional(),
-});
+/** What explain() keeps from a model answer. Small models get the shape a little
+ *  wrong ("true" as a string, one notice as a plain string, "spanish" for "es").
+ *  Throwing such an answer away turned a warning into "no answer" (AI check
+ *  replies set 2026-12-29: 5 of 20 warnings lost), so the shape is read leniently.
+ *  The content rules (Rule 1 cleaning, at least one notice) stay strict. */
+interface ModelAnswer {
+  stands_out?: boolean;
+  notices: string[];
+  steps: string[];
+  lang?: ExplainLang;
+}
+
+const LANG_NAMES: Record<string, ExplainLang> = {
+  de: 'de', deu: 'de', ger: 'de', german: 'de', deutsch: 'de',
+  en: 'en', eng: 'en', english: 'en', englisch: 'en',
+  es: 'es', spa: 'es', spanish: 'es', 'español': 'es', espanol: 'es', castellano: 'es',
+};
+
+function toBool(v: unknown): boolean | undefined {
+  if (typeof v === 'boolean') return v;
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim().toLowerCase();
+  if (t === 'true' || t === 'yes') return true;
+  if (t === 'false' || t === 'no') return false;
+  return undefined;
+}
+
+function toLines(v: unknown, max: number): string[] | null {
+  if (v === undefined || v === null) return [];
+  const list = typeof v === 'string' ? [v] : Array.isArray(v) ? v : null;
+  if (!list) return null;
+  return list.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, max);
+}
+
+function toLang(v: unknown): ExplainLang | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim().toLowerCase();
+  return LANG_NAMES[t] ?? LANG_NAMES[t.split(/[-_]/)[0]];
+}
+
+/** null = not an answer we can use (no notices, or not an object at all). */
+export function readAnswer(json: unknown): ModelAnswer | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const o = json as Record<string, unknown>;
+  const notices = toLines(o.notices, 4);
+  const steps = toLines(o.steps, 3);
+  if (!notices || notices.length === 0 || !steps) return null;
+  return { stands_out: toBool(o.stands_out), notices, steps, lang: toLang(o.lang) };
+}
 
 /** Words that turn a signal into a verdict or a score (Rule 1). Lines carrying
  *  them are dropped from model output. */
@@ -138,17 +180,74 @@ function buildUser(input: ExplainInput, p0: RayScanOutput): string {
 }
 
 /** Pull the first JSON object out of a model reply (models like to add prose
- *  or <think> blocks around it). */
+ *  or <think> blocks around it). If it does not parse, one lenient pass:
+ *  trailing commas, Python-style quotes and True/False/None, and a reply cut off
+ *  mid-way (the unfinished string is dropped, open brackets are closed). */
 export function extractJson(raw: string): unknown {
   const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?/gi, '');
   const start = cleaned.indexOf('{');
+  if (start < 0) return null;
   const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
+  if (end > start) {
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch {
+      // fall through to the lenient pass
+    }
+  }
   try {
-    return JSON.parse(cleaned.slice(start, end + 1));
+    return JSON.parse(relaxJson(cleaned.slice(start)));
   } catch {
     return null;
   }
+}
+
+/** Rewrite near-JSON into JSON. Reads only the first object; text after it is ignored. */
+export function relaxJson(src: string): string {
+  let out = '';
+  const open: string[] = [];
+  let quote: '"' | "'" | null = null;
+  let strStart = -1;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === '\\') {
+        const next = src[i + 1] ?? '';
+        // \' is only an escape inside single quotes; JSON has no such escape.
+        out += next === "'" ? "'" : ch + next;
+        i++;
+      } else if (ch === quote) {
+        out += '"';
+        quote = null;
+      } else {
+        out += ch === '"' ? '\\"' : ch === '\n' ? '\\n' : ch;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      strStart = out.length;
+      out += '"';
+    } else if (ch === '{' || ch === '[') {
+      open.push(ch === '{' ? '}' : ']');
+      out += ch;
+    } else if (ch === '}' || ch === ']') {
+      out = out.replace(/,\s*$/, '') + ch;
+      open.pop();
+      if (open.length === 0) return out;
+    } else if (/[A-Za-z]/.test(ch)) {
+      const word = /^[A-Za-z]+/.exec(src.slice(i))![0];
+      out += word === 'True' ? 'true' : word === 'False' ? 'false' : word === 'None' ? 'null' : word;
+      i += word.length - 1;
+    } else {
+      out += ch;
+    }
+  }
+  // Cut off: drop an unfinished string (and its key), then close what is open.
+  if (quote) out = out.slice(0, strStart);
+  out = out.replace(/[\s,]+$/, '');
+  if (out.endsWith(':')) out = out.replace(/,?\s*"[^"]*"\s*:$/, '');
+  return out.replace(/[\s,]+$/, '') + open.reverse().join('');
 }
 
 function clean(lines: string[]): string[] {
@@ -216,15 +315,15 @@ export async function explain(input: ExplainInput, opts: ExplainOptions): Promis
     } catch {
       continue;
     }
-    const parsed = ModelAnswer.safeParse(extractJson(raw));
-    if (!parsed.success) continue;
-    const notices = clean(parsed.data.notices);
+    const answer = readAnswer(extractJson(raw));
+    if (!answer) continue;
+    const notices = clean(answer.notices);
     // Older or stubborn models may leave the field out: steps mean something stands out.
-    const stands_out = parsed.data.stands_out ?? parsed.data.steps.length > 0;
-    const steps = stands_out ? clean(parsed.data.steps) : [];
+    const stands_out = answer.stands_out ?? answer.steps.length > 0;
+    const steps = stands_out ? clean(answer.steps) : [];
     if (notices.length === 0) continue;
     if (t.tier === 'cloud') opts.onCloudUse?.();
-    const lang = parsed.data.lang ?? fallbackLang;
+    const lang = answer.lang ?? fallbackLang;
     return { stands_out, notices, steps, lang, tier: t.tier, model: t.model, p0_labels, note: NOTE[lang].model(t.tier, t.model) };
   }
 
