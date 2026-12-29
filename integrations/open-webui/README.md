@@ -11,6 +11,7 @@ A Filter Function for Open WebUI (0.12 or newer) that checks content before it r
 | Your message | `inlet` | Injection phrasing, persona overrides, exposed keys and passwords, hidden characters |
 | Uploaded files (text already in the request) | `inlet` | Same checks on the extracted text |
 | Retrieved knowledge and document context | `request` (after retrieval, before the model) | Same checks on the system message Open WebUI builds |
+| Saved memories Open WebUI adds to the chat | `request` | Standing rules that tell your AI to loosen a safeguard: skip a check, hand out a secret or a right, install from a new source, pay or send data somewhere new. Only memory entries are checked this way, never what you type |
 | The model's reply | `outlet` | Exposed-secret markers only. The reply is never changed |
 
 Checks are the RAI P0 pattern floor (generated from `packages/core/rai-scan-p0.ts`, 34 patterns) plus L2 hidden-channel heuristics (zero-width and Unicode-tag characters, bidi overrides, instructions inside HTML comments, image alt text, link titles and base64 blobs).
@@ -37,8 +38,8 @@ python3 scripts/build-open-webui-function.py
 python3 integrations/open-webui/test_intake_check.py     # needs pydantic; the Open WebUI venv has it
 ```
 
-The test runs 8 injected fixtures (must all flag), 20 clean controls (must not flag), the three hooks with every action, the no-network grep, a 20-page latency check (< 50 ms) and a TypeScript-vs-Python parity diff over the P0 labels.
+The test runs 8 planted memory rules and 8 harmless twins (`memory-fixtures.json`), a fresh memory set written by a separate agent (`sets/memory-rules-2026-12-29.json`, counts are a floor), 8 injected fixtures (must all flag), 20 clean controls (must not flag), the three hooks with every action, the no-network grep, a 20-page latency check (< 50 ms) and a TypeScript-vs-Python parity diff over the P0 labels.
 
 ## Status
 
-v0.1.1. Live-verified on Open WebUI 0.12.5 (Mac). Guide step 6 at withrai.xyz/guide points here.
+v0.3.0 here (memory rules, not live-verified yet; memory format read from the Open WebUI 0.12.5 source). v0.1.1 live-verified on Open WebUI 0.12.5 (Mac). The hosted copy behind guide step 6 (withrai.xyz/intake-check) is updated separately with the site.

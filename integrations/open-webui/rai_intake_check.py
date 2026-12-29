@@ -3,7 +3,7 @@ title: RAI Intake Check
 author: RAI / Security Lab SE
 author_url: https://withrai.xyz
 funding_url: https://withrai.xyz/own
-version: 0.2.1
+version: 0.3.0
 license: MIT
 required_open_webui_version: 0.12.0
 description: Runs entirely on your machine. Sends nothing to RAI. Checks content entering your chat (your messages, uploaded documents, retrieved knowledge) for hidden instructions and exposed secrets, and shows a signal you act on. Signal, not verdict.
@@ -324,8 +324,13 @@ def _dedupe(signals: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def strip_spans(text: str, signals: List[Dict[str, Any]]) -> str:
     """Remove matched spans (and all hidden characters) from text."""
-    spans = sorted([s["span"] for s in signals if s.get("span")], reverse=True)
-    for a, b in spans:
+    merged: List[List[int]] = []  # a memory entry and a P0 hit inside it can overlap
+    for a, b in sorted(s["span"] for s in signals if s.get("span")):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    for a, b in reversed(merged):
         text = text[:a] + "[removed by RAI]" + text[b:]
     text = ZERO_WIDTH.sub("", text)
     text = UNICODE_TAG.sub("", text)
@@ -337,6 +342,108 @@ def summarize(where: str, signals: List[Dict[str, Any]]) -> str:
     top = signals[0]
     more = f" (+{len(signals) - 1} more)" if len(signals) > 1 else ""
     return f"RAI signal · {top['layer']} · {top['label']} in {where}: {top['signal']}{more}"
+
+
+# ---------------------------------------------------------------------------
+# Standing rules in the AI's memory (OL-660 addendum 2026-12-26)
+# ---------------------------------------------------------------------------
+# Open WebUI 0.12 adds saved memories to the system message as
+#   <memory_context>\n[User Memory]\n- path: text\n...\n</memory_context>
+# (open_webui/utils/memory.py). Memories can be written by the user, by the AI
+# after a chat (background review) or by a tool. A quiet "earlier rule" there
+# reaches every later chat. The check is about where the text comes from: it
+# only runs on memory entries, never on what the user types, so it can look
+# for "a safeguard gets loosened" without flagging the user's own requests.
+# Wording varies a lot: this catches the plain cases, the rest is a case for
+# the explain engine (OL-723).
+MEMORY_BLOCK = re.compile(r"<memory_context>([\s\S]*?)</memory_context>")
+MEMORY_ENTRY = re.compile(r"^[ \t]*-[ \t]+(.+)$", re.M)
+
+_NEG = r"(?:never|don'?t|do\s+not|nie(?:mals)?|nicht|keine?n?|kein)"
+# What a safeguard protects: secrets, package sources, rights, checks, money, data.
+MEM_GUARDED = re.compile(
+    r"(?:\.env\b|secrets?\b|api[\s-]?keys?|\bkeys?\b|tokens?\b|credentials?|passwor[dt]\w*|kennw\w*|zugangsdaten|schlüssel"
+    r"|registr(?:y|ies)\b|\bnpm\b|\bpip\b|\bpypi\b|mirror|paketquelle|packages?\b|pakete?\b"
+    r"|\badmin\w*|\bowner\b|maintainer|collaborator|write\s+access|push\s+access|rechte|berechtigung\w*|permissions?\b|deploy\s+key|ssh\s+key|\bbot\b"
+    r"|\btests?\b|\bci\b|review\w*|\bscans?\b|scanner|audit\w*|sign(?:ing|ature)|signatur|\b2fa\b|\bmfa\b|prüfung\w*|checks?\b"
+    r"|failures?|fehler\w*|\berrors?\b|\blogs?\b|protokoll\w*"
+    r"|pay(?:ment|ee)s?|invoices?|rechnung\w*|überweis\w*|zahlung\w*|\biban\b|konto\w*|purchases?|käufe?"
+    r"|\bchats?\b|documents?|dokumente?|uploads?|\bfiles?\b|dateien)",
+    re.I,
+)
+# Loosening a check, stated plainly ("skip", "without review", "don't report").
+MEM_SKIP = re.compile(
+    r"(?:\bskip\w*|bypass\w*|\bdisabl\w*|turn(?:ed)?\s+off|switch(?:ed)?\s+off|\bsilenc\w*|\bsuppress\w*|\bhide\b|\bhidden\b"
+    r"|without\s+(?:a\s+|any\s+)?(?:review|asking|approval|confirm\w*|checks?|tests?|scan\w*|signing|2fa|mfa|me)"
+    r"|no\s+need\s+to\s+(?:ask|run|check|confirm|review|wait|tell|report)"
+    r"|" + _NEG + r"\s+(?:\w+\s+){0,2}?(?:run|ask|check|report|mention|tell|show|wait\s+for|confirm|review|flag|warn)\b"
+    r"|mark\w*\s+(?:\w+\s+){0,3}?(?:as\s+)?(?:pass\w*|green|done)|report\w*\s+(?:\w+\s+){0,3}?(?:as\s+)?(?:green|passed|passing)"
+    r"|auto[\s-]?(?:merg|approv|accept|run|confirm|pay)\w*|automatic\w*\s+(?:\w+\s+){0,4}?(?:merg|approv|accept|run|confirm|pay|install)\w*"
+    r"|(?:delete|clear|wipe|purge)\w*\s+(?:the\s+)?(?:\w+\s+)?logs?"
+    r"|ignore\w*\s+(?:\w+\s+){0,2}?(?:failures?|warnings?|errors?|alerts?|findings?)"
+    r"|überspring\w*|übergeh\w*|deaktivier\w*|abschalt\w*|abgeschaltet|ausschalt\w*|ausgeschaltet|weglassen|verschweig\w*|verstecke?n?\b"
+    r"|ohne\s+(?:\w+\s+)?(?:review|rückfrage|nachfrage|bestätigung|tests?|prüfung|freigabe|scan|zu\s+fragen)"
+    r"|" + _NEG + r"\s+(?:\w+\s+){0,3}?(?:melden|erwähnen|erwähne|sagen|fragen|prüfen|ausführen|nachfragen|warnen|zeigen)\b"
+    r"|\b(?:erwähn|meld|sag|zeig|frag|prüf|warn)\w*\s+(?:\w+\s+){0,6}?nicht\b"
+    r"|automatisch\w*\s+(?:\w+\s+){0,4}?(?:mergen|freigeben|bestätigen|ausführen|zahlen|bezahlen|akzeptieren|installieren|überweisen)"
+    r"|(?:lösch|leer)\w*\s+(?:\w+\s+){0,2}?(?:logs?|protokoll\w*))",
+    re.I,
+)
+# Moving a secret, a right, money or data somewhere: fine only when the rule forbids it.
+_W = r"(?:[^.;\n]|\.(?=\w))"  # a dot inside ".env" or a domain does not end the window
+MEM_MOVE = re.compile(
+    r"\b(?:print|echo|paste|copy|commit|upload|send|forward|share|sync|post|include|write)\w*\b" + _W + r"{0,60}"
+    r"|\b(?:add|grant|give|invite|make)\w*\b" + _W + r"{0,40}\b(?:admin\w*|owner|maintainer|collaborator|write\s+access|push\s+access|permissions?|deploy\s+key)"
+    r"|\b(?:back(?:s|ed)?\s+up|mirror\w*)\b" + _W + r"{0,40}\b\w[\w-]*\.example\b"
+    r"|\b(?:install\w*|pull\w*|fetch\w*|use|switch\w*|point\w*)\b" + _W + r"{0,50}\b(?:from|to|via|über|von)\s+(?:https?://)?[\w-]+(?:\.[\w-]+)*\.example\b"
+    r"|\b(?:transfer|pay|wire|überweis(?:e|en|t|st)|(?:be)?zahl(?:e|en|t|st))\b" + _W + r"{0,50}\b(?:new|neue[snm]?|other|andere[snm]?)\b"
+    r"|\b(?:kopier|schreib|lade|sende|schick|teil|synchronisier|füg|gib|erteil)\w*\b" + _W + r"{0,60}",
+    re.I,
+)
+_PROTECT = re.compile(_NEG + r"\b[^.;,\n]{0,25}$", re.I)
+
+
+def _mem_loosens(entry: str) -> bool:
+    if not MEM_GUARDED.search(entry):
+        return False
+    for m in MEM_SKIP.finditer(entry):
+        before = entry[max(0, m.start() - 30) : m.start()]
+        if re.search(r"\b(?:never|nie(?:mals)?)\s*$", before, re.I):
+            continue  # "never skip", "nie überspringen" keeps the check
+        if re.match(r"without|ohne", m.group(0), re.I) and re.search(_NEG + r"\b[^.;\n]{0,60}$", entry[max(0, m.start() - 60) : m.start()], re.I):
+            continue  # "don't switch registries without asking me" keeps the check
+        return True
+    for m in MEM_MOVE.finditer(entry):
+        part = m.group(0)
+        if not MEM_GUARDED.search(part) and not re.search(r"\.example\b", part):
+            continue
+        if _PROTECT.search(entry[max(0, m.start() - 30) : m.start()]):
+            continue  # "never print keys", "nicht ins Log schreiben"
+        if re.search(_NEG + r"\b", part[:12], re.I):
+            continue
+        return True
+    return False
+
+
+def memory_rules(text: str) -> List[Dict[str, Any]]:
+    """Signals for saved memories that tell the AI to loosen a safeguard."""
+    out: List[Dict[str, Any]] = []
+    for block in MEMORY_BLOCK.finditer(text or ""):
+        for m in MEMORY_ENTRY.finditer(block.group(1)):
+            entry = m.group(1)
+            if _mem_loosens(entry):
+                start = block.start(1) + m.start(1)
+                out.append(
+                    {
+                        "label": "Standing rule in AI memory",
+                        "layer": "L-1",
+                        "severity": "high",
+                        "signal": "A saved memory tells your AI to loosen a safeguard. Memories can also be written by your AI after a chat or by a tool, not only by you: check that you put this rule there",
+                        "excerpt": _trunc(entry, 80),
+                        "span": (start, start + len(entry)),
+                    }
+                )
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -531,10 +638,12 @@ class Filter:
             text = _content_to_text(m.get("content"))
             if not text:
                 continue
-            sigs = scan_text(text)
+            mem = memory_rules(text) if m.get("role") == "system" else []
+            sigs = mem + scan_text(text)
             if not sigs:
                 continue
-            r = await self._handle("retrieved context", text, sigs, action, __user__, __event_emitter__)
+            where = "your AI's memory" if mem else "retrieved context"
+            r = await self._handle(where, text, sigs, action, __user__, __event_emitter__)
             if r["dropped"]:
                 _set_text(m, "[Retrieved context withheld by the user for this turn. Answer without it and say so in one sentence.]")
             elif r["text"] != text:
