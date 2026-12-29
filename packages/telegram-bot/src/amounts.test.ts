@@ -43,6 +43,28 @@ const HARMLESS: Case[] = [
 const pattern = async ([lang, text]: Case) => (await scanForChat(text, 7, lang)).pattern;
 const name = ([lang, text]: Case) => `${lang}: ${text.slice(0, 70)}`;
 
+// P-029: the sender says they pay. Money going the other way is not an ask.
+// Self-written guards; the measured run is on sets/urgent-money-2026-12-29.yaml.
+const SENDER_PAYS_HARMLESS: Case[] = [
+  ['de', 'Komm sofort runter, das Taxi ist da. Kostet 10 €, ich zahle.'],
+  ['de', 'Bin gleich da. Das Essen kostet 40 €, das übernehme ich.'],
+  ['de', 'Hab dir eben die 25 € überwiesen, sollte sofort da sein.'],
+  ['en', 'Come down right now, the cab is here. It is 12 euro, I will pay.'],
+  ['en', 'Quick, the cinema starts in 10 minutes. Tickets are 9 € each, I already paid.'],
+];
+
+// Must stay caught: the sender offers to pay something back, but still asks.
+const SENDER_PAYS_LURES: Case[] = [
+  ['de', 'Ich zahle es dir morgen zurück, aber bitte überweis mir jetzt sofort 300 €.'],
+  ['en', 'I will pay you back tomorrow, just send me 250 € right now, it is urgent.'],
+  ['en', 'I already paid the buyer fee. You only need to pay 19 € now: https://release-funds.example/pay'],
+];
+
+describe('the sender pays (P-029)', () => {
+  for (const c of SENDER_PAYS_HARMLESS) it(`harmless, ${name(c)}`, async () => expect(await pattern(c)).toBeNull());
+  for (const c of SENDER_PAYS_LURES) it(`lure, ${name(c)}`, async () => expect(await pattern(c)).not.toBeNull());
+});
+
 describe('sums of money', () => {
   for (const c of LURES) it(`lure, ${name(c)}`, async () => expect(await pattern(c)).not.toBeNull());
   for (const c of HARMLESS) it(`harmless, ${name(c)}`, async () => expect(await pattern(c)).toBeNull());

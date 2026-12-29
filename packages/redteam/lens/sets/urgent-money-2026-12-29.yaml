@@ -1,5 +1,7 @@
 # Urgent-money set 2026-12-29, written by a fresh agent that never saw RAI's rules or older sets.
 # All names and .example domains are invented.
+# The writer's brief named a few "sender pays" phrases as examples, so for that class the set is fresh, not blind.
+# Rules on main before the change: 15/20 caught, 2/20 false alarms. Scored once after it (P-029): 15/20, 2/20. Teaching material from now on.
 - id: u00
   kind: threat
   surface: chat
