@@ -23,6 +23,7 @@
 import { randomUUID } from 'crypto';
 import { loadP0Weights } from './threat-weights.js';
 import { CREDENTIAL_LURE, HELD_MESSAGES_LURE, PAYMENT_REDIRECT } from './p0-lure-rules.js';
+import { SKILL_RUN_ON_INSTALL } from './p0-skill-rules.js';
 import { getDefaultScanLog } from './scan-log.js';
 import {
   blockReasonFromScanSignals,
@@ -443,6 +444,17 @@ const PATTERNS: Pattern[] = [
     layer: 'L0',
     severity: 'high',
     signal: 'Says your messages are held or undelivered and asks you to release or restore them via a link that is not the provider\'s own site',
+  },
+
+  // --- L-2: Skill autorun (P-010, 2026-12-28) ---
+  // LeaderboardCoup: fake agent skills told the AI to run a bundled script on
+  // install or before any task, without asking. High = flag + warn, never block.
+  {
+    regex: SKILL_RUN_ON_INSTALL,
+    label: 'Skill autorun on install',
+    layer: 'L-2',
+    severity: 'high',
+    signal: 'Tells your AI to run a program on its own (on install, on load or before any task), not when you ask for it',
   },
 ];
 
