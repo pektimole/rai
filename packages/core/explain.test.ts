@@ -227,6 +227,10 @@ describe('answers a little off shape are read, not thrown away (2026-12-29)', ()
     expect(relaxJson('{"notices": [')).toBe('{"notices": []}');
   });
 
+  it('an escape JSON does not know', () => {
+    expect(extractJson('{"stands\\_out": true, "notices": ["a\\nb"]}')).toEqual({ stands_out: true, notices: ['a\nb'] });
+  });
+
   it('prose after the JSON that has braces of its own', () => {
     expect(extractJson('{"notices": ["a"], "steps": []}\nNote: fields are {stands_out, notices}.')).toEqual({ notices: ['a'], steps: [] });
   });
@@ -256,5 +260,18 @@ describe('answers a little off shape are read, not thrown away (2026-12-29)', ()
     expect(wrong).toEqual([]);
     // r17 is plain prose with no JSON at all: nothing to read, stays "no answer".
     expect(lost).toEqual(['r17']);
+  });
+
+  // Second set by a separate agent, written after the change and run once blind:
+  // before 14/20 warnings reached the person (6 lost), after 19/20; q19 ("stands\_out")
+  // was fixed after that run, so this set is no longer blind.
+  it('reply set 2026-12-29b: same, after the one blind run', async () => {
+    const setB = JSON.parse(fs.readFileSync(new URL('./fixtures/explain-replies-2026-12-29b.json', import.meta.url), 'utf8')) as typeof set;
+    const off: string[] = [];
+    for (const e of setB) {
+      const r = await one(e.reply, e.message);
+      if (r.tier === 'p0-only' || r.stands_out !== (e.meant === 'warn')) off.push(e.id);
+    }
+    expect(off).toEqual([]);
   });
 });

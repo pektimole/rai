@@ -213,8 +213,9 @@ export function relaxJson(src: string): string {
     if (quote) {
       if (ch === '\\') {
         const next = src[i + 1] ?? '';
-        // \' is only an escape inside single quotes; JSON has no such escape.
-        out += next === "'" ? "'" : ch + next;
+        // \' is only an escape inside single quotes; JSON has no such escape. Other
+        // escapes JSON does not know (stands\_out) lose the backslash.
+        out += next === "'" ? "'" : /["\\/bfnrtu]/.test(next) ? ch + next : next;
         i++;
       } else if (ch === quote) {
         out += '"';
