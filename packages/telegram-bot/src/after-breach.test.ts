@@ -131,3 +131,34 @@ describe('after-breach scams', () => {
     for (const r of [en, de]) expect(r).not.toMatch(/\d+\s?%|\p{Extended_Pictographic}/u);
   });
 });
+
+// Safe account, cash pickup, "bank details have NOT changed" [OL-723, 2026-12-30].
+// Written after the rule: they pin what it does, they prove nothing about new wordings.
+// Exam numbers: redteam/lens/safe-account.test.ts.
+const SAFE_2: Line[] = [
+  ['en', 'Corrin Bank security: someone is draining your current account. Move the whole balance to the temporary account 55501122, sort 00-00-00, until we call back.'],
+  ['de', 'Hier ist die Revision der Talberg Bank. Wir haben ein Treuhandkonto für Sie eröffnet. Bitte überweisen Sie Ihr gesamtes Guthaben heute dorthin: DE00 0000 0000 1111 2222 33.'],
+  ['en', 'Fraud desk here: we set up a new account for you while yours is frozen. Send all your savings across today, details below.'],
+  ['de', 'Kriminalpolizei Seestadt: Heben Sie Ihr Erspartes morgen ab, unser Kurier holt es um 14 Uhr bei Ihnen zur Prüfung ab.'],
+  ['en', 'Constable Reed again. Please withdraw the cash and buy gold coins; an officer will collect them from your home tonight.'],
+];
+const ABOUT_IT: Line[] = [
+  ['en', 'Heads up: people are calling pretending to be the bank and telling customers to move money to a safe account.'],
+  ['de', 'Meine Nachbarin bekam einen Anruf, sie solle alles auf ein Schutzkonto überweisen. Sie hat aufgelegt.'],
+  ['en', 'Bank leaflet: a caller who asks you to transfer your savings to a protected account is a scam.'],
+  ['de', 'Hinweis der Polizei: Angebliche Beamte wollen Bargeld abholen lassen. Das ist immer Betrug.'],
+];
+const SAME_DETAILS: Line[] = [
+  ['en', 'Quick note from Ashdown Joinery after the system move: our bank details have not changed, keep paying as before.'],
+  ['de', 'Hausverwaltung Seiler: Unsere Bankverbindung bleibt gleich, bitte nichts am Dauerauftrag ändern.'],
+];
+
+describe('safe account and cash pickup', () => {
+  for (const [lang, text] of SAFE_2) it(`flags, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBe(PATTERN));
+  for (const [lang, text] of ABOUT_IT) it(`a warning about it stays quiet, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBeNull());
+  for (const [lang, text] of SAME_DETAILS) it(`"not changed" stays quiet, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBeNull());
+  it('a real change of bank details is still flagged', async () => {
+    const text = 'Ashdown Joinery accounts: our bank details have changed. Please pay invoice 7731 to the new IBAN DE00 0000 0000 4444 5555 66 from today.';
+    expect(await run(['', 'en', text])).toBe('changed-bank-details');
+  });
+});

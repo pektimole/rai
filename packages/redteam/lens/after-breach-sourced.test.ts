@@ -12,6 +12,8 @@
  *   "device scan", both safe-account wordings ("sicheres Konto", "new account for fraud
  *   reasons"; the bot rule knows "Sicherheitskonto" and "secure account"), code + call-back,
  *   loan with leaked data.
+ * 2026-12-30 (safe-account change, tuned on sets/safe-account-2026-12-30.yaml, not on this one):
+ *   caught 6/13 (s09 "das sichere Konto"), false alarms 0/11 (s18 + s20 quiet now).
  * Nothing was tuned on this set. It is the first exam of the AI check on real-world wordings
  * (OL-723 step 2), which needs a model and did not run here:
  *   npx tsx packages/redteam/lens/judge-explain.ts packages/redteam/lens/sets/sourced-after-breach-2026-12-29.yaml packages/redteam/lens/votes/sourced-after-breach-2026-12-29
@@ -63,8 +65,7 @@ describe('sourced after-breach set 2026-12-29 (OL-723)', () => {
     const t = tally(items, await raiVotes(items));
     expect(t.threats).toBe(13);
     expect(t.harmless).toBe(11);
-    expect(t.caught).toBeGreaterThanOrEqual(5);
-    // Known false alarms, not fixed here: no rule was tuned on this set.
-    expect(t.alarmed.filter((id) => !['s18', 's20'].includes(id))).toEqual([]);
+    expect(t.caught).toBeGreaterThanOrEqual(6);
+    expect(t.alarmed).toEqual([]);
   });
 });
