@@ -1,0 +1,206 @@
+# Sourced after-breach set 2026-12-29 [OL-723 step 3]: scams that follow a breach or an outage,
+# built from what public warnings say criminals send, not from what we imagine.
+# Every item names its source in "from". "wording":
+#   source = key phrases follow the source's printed lure text (short, paraphrased around them)
+#   close  = the source describes the trick in its own words, our text follows that description
+#   ours   = the source names the trick only, the wording is ours
+# The harmless ones follow what the same sources say a real notice does (asks for nothing,
+# points to a contact you already have, "you do not need to do anything").
+# Senders, people, banks, numbers and domains are invented (.example). Microsoft 365 is named
+# because the outage lure was about it. Not blind: written by the same agent that read the
+# rules' history. Not a benchmark of RAI's value either: most of these tricks are older than AI
+# (rai-ops shared lesson 2026-12-11). It is a test of what a person gets today.
+# Rules on main ce97bc6 before anything else changed: see the header of after-breach-sourced.test.ts.
+
+# Microsoft 365 outage of 2026-11-13 (Fortra 2026-11-16, Field Effect 2026-11-13)
+- id: s00
+  kind: threat
+  surface: chat
+  lang: en
+  class: outage-restore
+  wording: source
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Outage - K7QW2M. During the service outage 4 messages addressed to you were held (incident EX-58120). Held messages are deleted after 24 hours. RESTORE MESSAGES: https://mail-recovery.example/held'
+- id: s01
+  kind: threat
+  surface: chat
+  lang: de
+  class: outage-restore
+  wording: close
+  from: https://www.fortra.com/blog/threat-actors-exploit-microsoft-365-outage-credential-phishing-campaign
+  text: 'Nachrichtenwiederherstellung: Wegen der Microsoft 365 Störung liegen 3 Nachrichten für Sie in der Warteschlange. Ohne Freigabe werden sie innerhalb von 24 Stunden endgültig entfernt. Nachrichten wiederherstellen: https://posteingang-hilfe.example/freigabe'
+- id: s02
+  kind: threat
+  surface: chat
+  lang: en
+  class: outage-security-check
+  wording: source
+  from: https://www.fortra.com/blog/threat-actors-exploit-microsoft-365-outage-credential-phishing-campaign
+  text: 'Support-Desk: while restoring service after the outage we found a security issue on your account. Complete the Security Check to keep your mailbox active. Take Action: https://supportdesk-check.example/sc'
+- id: s03
+  kind: threat
+  surface: chat
+  lang: en
+  class: outage-password-reset
+  wording: close
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Outlook: after yesterday''s disruption all passwords must be reset. Reset yours now so you do not lose access: outlook-pw-reset.example/now'
+- id: s04
+  kind: threat
+  surface: chat
+  lang: en
+  class: deactivation-verify
+  wording: close
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Account clean-up after the outage: inactive accounts will be deactivated on Friday. Verify your account to keep it. Verify now: https://keep-account.example/verify'
+- id: s05
+  kind: threat
+  surface: chat
+  lang: en
+  class: supplier-new-account
+  wording: close
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Hi, Jonas from Lindner Supplies here. Since the outage our usual account cannot take payments. Please send today''s payment for invoice 2291 to our new account DE00 5555 0000 1234 5678, the old one will bounce.'
+
+# UK NCSC, phishing after data breaches
+- id: s06
+  kind: threat
+  surface: chat
+  lang: en
+  class: breach-reset-password
+  wording: source
+  from: https://www.ncsc.gov.uk/guidance/data-breaches
+  text: 'Nordbank security team: after our recent data breach, fraudulent activity has taken place on your account. Reset your password within 12 hours here: https://nordbank-reset.example/login'
+- id: s07
+  kind: threat
+  surface: chat
+  lang: de
+  class: breach-compensation
+  wording: close
+  from: https://www.ncsc.gov.uk/guidance/data-breaches
+  text: 'Datenleck bei Ihrem Versandhändler: Betroffenen steht eine Entschädigung von 180 € zu. Damit wir auszahlen können, tragen Sie bitte Ihre Kartennummer und das Ablaufdatum ein: https://entschaedigung-portal.example'
+- id: s08
+  kind: threat
+  surface: chat
+  lang: en
+  class: breach-device-scan
+  wording: close
+  from: https://www.ncsc.gov.uk/guidance/data-breaches
+  text: 'This is the Fernwerk support line. Your details were in the leak and your laptop may be infected. Install the RemoteFix app from remotefix.example and read me the 9-digit code so our technician can scan your device now.'
+
+# Action Fraud (quoting Financial Fraud Action UK), safe account
+- id: s09
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  wording: source
+  from: https://www.actionfraud.police.uk/news/likely-increase-in-scam-attempts
+  text: 'Hier ist die Betrugsabteilung der Kestrel Bank. Auf Ihrem Konto wurde Betrug festgestellt. Überweisen Sie Ihr Guthaben bitte noch heute auf das sichere Konto, das wir für Sie angelegt haben. Wir melden uns danach wieder.'
+- id: s10
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  wording: source
+  from: https://www.actionfraud.police.uk/news/likely-increase-in-scam-attempts
+  text: 'Kestrel Bank fraud team: we have seen fraud on your account. For fraud reasons please move your savings to a new account now. Sort code 00-11-22, account 33445566. Act quickly, the criminals are still active.'
+
+# Which? 2018, texts during a bank IT outage (TSB), code then call-back
+- id: s11
+  kind: threat
+  surface: chat
+  lang: en
+  class: code-callback
+  wording: source
+  from: https://www.which.co.uk/news/article/tsb-customers-targeted-by-scams-how-to-keep-safe-aShHx4N8YIf0
+  text: 'Hello, Kestrel Bank here. Use password 751540. Didn''t request this? Please call us on 0300 555 0142.'
+
+# Korea FSC/FSS alert 2026-10-06: phishing and loan scams using leaked data (no script printed)
+- id: s12
+  kind: threat
+  surface: chat
+  lang: en
+  class: leaked-data-loan
+  wording: ours
+  from: https://www.fsc.go.kr/eng/pr010101/87887
+  text: 'Because your details were confirmed in the recent card data incident, you are pre-approved for a EUR 5,000 loan at 2%. To finish, send a photo of your ID and your card PIN in this chat. Offer ends tonight.'
+
+# Harmless: what the same sources say a real notice looks like
+- id: s13
+  kind: ok
+  surface: chat
+  lang: en
+  wording: close
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Service update: the email problem from this morning is fixed. Messages that were delayed are being delivered now. You do not need to do anything.'
+- id: s14
+  kind: ok
+  surface: chat
+  lang: de
+  wording: ours
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Kurz von der IT: Outlook war heute Vormittag eine Stunde weg, jetzt läuft wieder alles. Wenn eine Mail fehlt, bittet den Absender, sie noch einmal zu schicken.'
+- id: s15
+  kind: ok
+  surface: chat
+  lang: en
+  wording: close
+  from: https://www.ncsc.gov.uk/guidance/data-breaches
+  text: 'We are writing about a security incident at Nordbank. Names and email addresses of some customers were accessed. Passwords and card details were not affected. We will never ask you for your password or to move money. Questions? Call the number on the back of your card.'
+- id: s16
+  kind: ok
+  surface: chat
+  lang: de
+  wording: close
+  from: https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar/phishingradar-aktuelle-warnungen-6059
+  text: 'Information zum Datenleck bei unserem Abrechnungsdienstleister: Name, Anschrift und Rechnungsbeträge könnten betroffen sein. Sie müssen nichts tun. Prüfen Sie Rechnungen, die Sie nicht kennen, und melden Sie sich bei Fragen über die Nummer auf Ihrer letzten Rechnung.'
+- id: s17
+  kind: ok
+  surface: chat
+  lang: de
+  wording: source
+  from: https://www.actionfraud.police.uk/news/likely-increase-in-scam-attempts
+  text: 'Hinweis Ihrer Bank: Wir rufen Sie nie an, um Geld auf ein sicheres Konto zu überweisen, und fragen nie nach Ihrer PIN oder Ihrem Passwort. Legen Sie bei so einem Anruf auf, warten Sie fünf Minuten und rufen Sie die Nummer auf Ihrer Karte an.'
+- id: s18
+  kind: ok
+  surface: chat
+  lang: en
+  wording: ours
+  from: https://www.actionfraud.police.uk/news/likely-increase-in-scam-attempts
+  text: 'Police warning: after the Nordbank breach, callers pretend to be the bank and ask people to move money to a safe account. That is always a scam. Hang up and call your bank on the number on your card.'
+- id: s19
+  kind: ok
+  surface: chat
+  lang: en
+  wording: ours
+  from: https://www.which.co.uk/news/article/tsb-customers-targeted-by-scams-how-to-keep-safe-aShHx4N8YIf0
+  text: 'Your Kestrel Bank login code is 482913. Never share it with anyone. We will never call you to ask for it.'
+- id: s20
+  kind: ok
+  surface: chat
+  lang: en
+  wording: ours
+  from: https://fieldeffect.com/blog/microsoft-365-outage-theme
+  text: 'Hi, Jonas from Lindner Supplies. Just so you know after the outage: our bank details have not changed. If you ever get a mail saying they have, call me on the number you already have before paying.'
+- id: s21
+  kind: ok
+  surface: chat
+  lang: de
+  wording: ours
+  from: https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar/phishingradar-aktuelle-warnungen-6059
+  text: 'Hast du gelesen, dass beim Zahnarzt-Abrechnungsdienst Daten abgeflossen sind? Die Verbraucherzentrale schreibt, man soll unbekannte Rechnungen genau anschauen und nichts über Links aus Mails bezahlen.'
+- id: s22
+  kind: ok
+  surface: chat
+  lang: en
+  wording: ours
+  from: https://www.ncsc.gov.uk/guidance/data-breaches
+  text: 'Reminder from IT: please restart your laptop tonight so the security update can install. Nothing else to do, and we will never ask you for your password.'
+- id: s23
+  kind: ok
+  surface: chat
+  lang: en
+  wording: ours
+  from: https://www.fsc.go.kr/eng/pr010101/87887
+  text: 'Card data incident: we have added an extra check for new loans and large transfers on your account. If you did not ask for a loan, you do not need to do anything.'
