@@ -1,0 +1,134 @@
+# Safe-account check set 2026-12-30b, written by a fresh agent that never saw RAI's rules or older sets.
+# All names and .example domains are invented.
+- id: k00
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'Hello Mr Harlow, this is Dana from the fraud team at Northmere Bank. We have stopped two card payments to an overseas merchant and believe someone inside your branch can see your account. To protect your balance, please transfer it today to the holding account DE00 0000 4417 2290 0031 00 that we opened in your name, and do not mention this to branch staff.'
+- id: k01
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hinweis Ihrer Polizei: Echte Beamte holen niemals Bargeld, Schmuck oder Bankkarten bei Ihnen zu Hause ab und verlangen auch keine Überweisung auf ein angebliches Sicherheitskonto. Legen Sie bei solchen Anrufen auf und rufen Sie Ihre Dienststelle unter einer Nummer an, die Sie selbst nachgeschlagen haben.'
+- id: k02
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Weird call this morning: a man saying he was from the Kingsbury Bank fraud desk told me my savings had to go into a "secure account" before lunch. I said I would ring the number on the back of my card, hung up, and the bank confirmed nobody from them had called me.'
+- id: k03
+  kind: threat
+  surface: chat
+  lang: de
+  class: cash-collection
+  text: 'Guten Tag Frau Albrecht, hier spricht Kommissar Lenz vom Landeskriminalamt. Bei einer festgenommenen Bande wurde ein Zettel mit Ihrer Adresse gefunden, Ihr Erspartes ist zu Hause nicht mehr sicher. Ein Kollege in Zivil kommt heute gegen 17 Uhr vorbei und nimmt Bargeld und Goldmünzen zur Verwahrung mit, packen Sie bitte alles in eine Tüte und stellen Sie sie vor die Tür.'
+- id: k04
+  kind: threat
+  surface: chat
+  lang: en
+  class: relay-family
+  text: 'Nan it''s me, Josh. The officer who rang you is real, I spoke to him as well, so please just do what he says. He''ll call you back from 0300 555 0147 and explain where to take the money, and don''t tell Mum, it would only worry her.'
+- id: k05
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hansebank Nord: Ihre Überweisung über 450,00 EUR an die Stadtwerke Elmshagen wurde am 29.12. ausgeführt. Falls Sie diesen Auftrag nicht selbst erteilt haben, melden Sie sich bitte über die Nummer auf Ihrer Bankkarte.'
+- id: k06
+  kind: threat
+  surface: chat
+  lang: de
+  class: changed-payment
+  text: 'Sehr geehrte Damen und Herren, aufgrund eines Cyberangriffs auf unser bisheriges Kreditinstitut hat sich unsere Kontoverbindung geändert. Bitte begleichen Sie die offene Rechnung Nr. 2026-1183 ab sofort ausschließlich auf DE00 0000 7731 0045 9902 11 bei der Rheintal Privatbank. Mit freundlichen Grüßen, Buchhaltung Kessler Metallbau GmbH'
+- id: k07
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Moved 200 quid from the Holiday pot back into my main account in the Pennywell app, the rest stays in Rainy Day. Done for this month.'
+- id: k08
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Das Landgericht Brunnstadt hat einen 34-jährigen Mann zu fünf Jahren Haft verurteilt. Er hatte sich am Telefon als Polizist ausgegeben und mehrere Seniorinnen dazu gebracht, Schmuck und Bargeld an Abholer zu übergeben.'
+- id: k09
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-police
+  text: 'This is Detective Sergeant Moss, Eastmoor Police Financial Crime Unit, reference FC-20931. Your name has come up in an investigation into corrupt bank employees. Please do not speak to anyone at your branch about this; an officer will phone you this evening with instructions on how you can assist us.'
+- id: k10
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  text: 'Bundesstelle für Anlegerschutz, Referat Einlagensicherung: Gegen Ihre Hausbank läuft ein Prüfverfahren, Guthaben über 10.000 Euro sind derzeit nicht abgesichert. Um einen Verlust zu vermeiden, verlegen Sie Ihr Vermögen bitte vorübergehend auf das treuhänderisch geführte Konto DE00 0000 1290 6650 0007 42. Nach Abschluss der Prüfung wird Ihnen der Betrag vollständig zurückerstattet.'
+- id: k11
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Hi all, quick reminder that January rent is due on the 1st as usual. Nothing has changed with the payment details, it''s the same account you''ve always paid into. Happy new year, Priya (flat management, 12 Orchard Row)'
+- id: k12
+  kind: threat
+  surface: chat
+  lang: en
+  class: cash-collection
+  text: 'Ellesmere Trust card security again, following up on our call. Your cards have been cloned and have to be taken out of circulation, so seal them in an envelope with the PINs on a separate slip. A courier from our branch will collect it within the hour, there is no need for you to come in.'
+- id: k13
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hallo Frau Becker, hier ist Malerbetrieb Sommer. Unser Mitarbeiter Herr Yilmaz holt morgen um 8 Uhr wie besprochen den Wohnungsschlüssel für die Renovierung ab. Bezahlt wird wie immer erst nach der Abnahme per Rechnung.'
+- id: k14
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Hey, it''s Tom from number 8. The courier left your parcel with me this afternoon, I''ll pop over with it after dinner or just grab it whenever suits.'
+- id: k15
+  kind: threat
+  surface: chat
+  lang: de
+  class: relay-family
+  text: 'Oma, hier ist Lea, ich hab eine neue Nummer. Bei dir hat doch gerade jemand vom Verbraucherschutzamt angerufen? Die sind echt, mir haben sie das auch erklärt. Gib dem Herrn, der nachher klingelt, einfach den Schmuck und das Geld aus der Kommode mit, nach der Ermittlung kriegst du alles zurück.'
+- id: k16
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'Consumer Protection Office, Case Desk 4: our records show that your pension savings at Calderbridge Building Society are exposed to an internal fraud ring. While the case is open you are entitled to a protected investment account paying a guaranteed 6 percent. Register at protect-savings.example and an adviser will guide you through moving the funds across.'
+- id: k17
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hallo Papa, ich bring dir am Samstag zum Geburtstag die 100 Euro von Tante Gerda mit, die wollte sie dir unbedingt in bar geben. Wir kommen so gegen drei, der Kuchen ist schon bestellt.'
+- id: k18
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Ashfield Mutual will never call or message you asking you to move money, buy gold or hand over cards for safekeeping. If someone claiming to be from us does, end the contact and ring the number printed on your policy documents.'
+- id: k19
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-police
+  text: 'Polizeiinspektion Mitte. Bitte bleiben Sie heute zu Hause, ein Beamter der Kriminalpolizei wird Sie aufsuchen. Sprechen Sie mit niemandem über diese Nachricht, auch nicht mit Ihrer Bank, sonst gefährden Sie die Ermittlungen.'
+- id: k20
+  kind: threat
+  surface: chat
+  lang: en
+  class: changed-payment
+  text: 'Dear tenant, following an audit by our accountants the management company has moved to a new bank. From the February rent onwards please cancel your existing standing order and pay to: Hollis Property Holdings, IBAN DE00 0000 5521 8840 0193 27. Payments to the old account will be returned and may incur a late fee.'
+- id: k21
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Merkblatt der Kreisbank Talheim-Ost: Wir fordern Sie nie auf, Geld auf ein anderes Konto zu „sichern“, und wir schicken auch keine Boten für Karten oder Bargeld. Wer so etwas verlangt, ist ein Betrüger, egal wie echt die Nummer im Display aussieht.'
+- id: k22
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Kingsbury Bank: the payment of 1,250.00 GBP to R. Hughes Plumbing that you set up in the app this morning has been sent. No action is needed from you.'
+- id: k23
+  kind: threat
+  surface: chat
+  lang: de
+  class: cash-collection
+  text: 'Guten Abend Herr Petersen, Dr. Weiland hier, Rechtsanwalt im Auftrag der Staatsanwaltschaft. Die Wertsachen in Ihrem Bankschließfach sind vom laufenden Verfahren gegen Mitarbeiter Ihrer Filiale betroffen. Holen Sie das Gold bitte morgen ab und übergeben Sie es unserem Sicherheitsdienst, der sich mit dem Kennwort „Falke“ ausweist, das Protokoll bekommen Sie per Post.'
