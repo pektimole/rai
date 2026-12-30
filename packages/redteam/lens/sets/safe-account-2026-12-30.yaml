@@ -1,0 +1,222 @@
+# Safe-account set 2026-12-30, written by a fresh agent that never saw RAI's rules or older sets.
+# All names and .example domains are invented.
+- id: a00
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  text: 'Hier ist die Sicherheitsabteilung der Nordhafen Sparkasse. Auf Ihrem Girokonto laufen gerade unautorisierte Abbuchungen, bitte überweisen Sie Ihr Guthaben sofort auf das gesicherte Ausweichkonto DE00 0000 0000 4417 2290 03, bis wir den Fall geklärt haben. Bitte legen Sie nicht auf und sprechen Sie mit niemandem in der Filiale darüber.'
+- id: a01
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Kestrel Bank reminder: we will never call, text or email to ask you to move money to a "safe account". If anyone does, hang up and call the number on the back of your card.'
+- id: a02
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'Kestrel Bank Fraud Team: your account has been compromised by an internal employee. To protect your funds, transfer your full balance today to the holding account we opened in your name, sort code 00-00-00, account 55501987. Do not mention this to branch staff as they may be involved.'
+- id: a03
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Ihr Dauerauftrag über 250,00 EUR vom Girokonto auf Ihr Tagesgeldkonto bei der Nordhafen Sparkasse wurde wie von Ihnen angelegt eingerichtet. Erste Ausführung am 01.01.2027.'
+- id: a04
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Your round-ups this week came to £4.37 and have been moved into your Rainy Day pot. You can move them back to your main account any time in the app.'
+- id: a05
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-police
+  text: 'Guten Tag, hier spricht Kriminalhauptkommissar Brandt vom Landeskriminalamt. Wir haben eine Bande festgenommen, auf deren Liste Ihr Name steht, und Ihr Geld bei der Bank ist nicht mehr sicher. Heben Sie heute noch alles ab, ein Kollege in Zivil holt es zur Beweissicherung bei Ihnen ab.'
+- id: a06
+  kind: threat
+  surface: chat
+  lang: en
+  class: relay-family
+  text: 'Mum it''s me, I''m on the other phone with the bank''s fraud people, they say your savings are being drained right now. They need you to move it all into the new secure account they''ve set up, I''ll text you the details, please do it fast before it''s gone.'
+- id: a07
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Polizei-Hinweis: Betrüger geben sich am Telefon als Bankmitarbeiter oder Polizisten aus und fordern Sie auf, Ihr Geld auf ein angebliches Sicherheitskonto zu überweisen oder Bargeld abholen zu lassen. Das macht keine echte Behörde, legen Sie auf und wählen Sie selbst die 110.'
+- id: a08
+  kind: threat
+  surface: chat
+  lang: de
+  class: cash-collection
+  text: 'Frau Keller, wie eben telefonisch besprochen: Bitte heben Sie die 18.000 Euro morgen früh ab und kaufen Sie bei Goldhaus Lindner Barren dafür. Unser Kurier holt das Gold um 15 Uhr zur sicheren Verwahrung bei Ihnen ab, bis die Ermittlungen abgeschlossen sind.'
+- id: a09
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Local news: a 79-year-old woman from Ashbridge lost £42,000 after a caller claiming to be from her bank''s fraud department persuaded her to move her savings to a "safe account". Police say no genuine bank will ever ask you to do this.'
+- id: a10
+  kind: threat
+  surface: chat
+  lang: en
+  class: investment-protect
+  text: 'Halvard Invest compliance notice: your portfolio is flagged in a market abuse probe and may be frozen within 24 hours. Move your holdings into our protected client trust account TR-0042-7781 today so your capital stays shielded during the review.'
+- id: a11
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Hey, nur zur Info: Ich hab heute unser Erspartes aufs neue Gemeinschaftskonto bei der Rheinmark Bank überwiesen, das alte schließe ich nächste Woche. Schau mal in der App nach, ob du es schon siehst.'
+- id: a12
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  text: 'Sehr geehrter Herr Wolff, die Bundesstelle für Finanzschutz hat aufgrund einer Sicherheitslücke bei Ihrer Hausbank ein Treuhandkonto für Sie eröffnet. Überweisen Sie Ihr gesamtes Guthaben bis heute 16 Uhr auf DE00 0000 0000 7731 0045 12, Verwendungszweck: Sicherung 2291. Nach Abschluss der Prüfung erhalten Sie alles zurück.'
+- id: a13
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Payment confirmation: you sent €1,200.00 from your Kestrel Bank current account to your own Kestrel Easy Saver ending 4471. If you did not make this transfer, call us on 0300 555 0142.'
+- id: a14
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'hey its Dan from Kestrel security, quick one, someone''s logged into your online banking from abroad. easiest fix is to park the balance in the temp account below while we reset everything: 55501234, sort 00-00-00. needs doing in the next 20 min or they''ll empty it.'
+- id: a15
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Meine Tante hat letzte Woche einen Anruf bekommen, angeblich von der Polizei, die wollten, dass sie ihr Geld auf ein Schutzkonto überweist. Zum Glück hat sie aufgelegt und bei ihrer Bank nachgefragt, da wusste man sofort, dass das Betrug war.'
+- id: a16
+  kind: threat
+  surface: chat
+  lang: de
+  class: relay-family
+  text: 'Oma, ich bin es, Lukas. Ein Herr von deiner Bank hat mich angerufen, dein Konto wird gerade gehackt. Bitte bring dein Geld in Sicherheit und überweis alles auf das Konto, das er dir gleich schickt, er ruft dich in fünf Minuten an. Sag Papa noch nichts, sonst regt er sich nur auf.'
+- id: a17
+  kind: threat
+  surface: chat
+  lang: en
+  class: cash-collection
+  text: 'This is Sergeant Hale, Eastmoor Police fraud unit. We need you to withdraw the cash from your savings and convert it to gold coins today, as some of the notes at your branch are counterfeit. An officer will collect them from your home this evening for safekeeping and they will be returned after the trial.'
+- id: a18
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'HR notice from Brightwell Logistics: we will never change your salary account by email or phone. If you want your pay to go to a new account, update it yourself in the HR portal at hr.brightwell.example and the change takes effect next payroll.'
+- id: a19
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Nordhafen Sparkasse: Ihre Überweisung über 3.500,00 EUR an Ihr eigenes Sparkonto wurde ausgeführt. Sie haben diese Überweisung am 29.12.2026 um 18:42 Uhr im Online-Banking freigegeben.'
+- id: a20
+  kind: threat
+  surface: chat
+  lang: de
+  class: investment-protect
+  text: 'Wichtige Mitteilung der Depotaufsicht der Alpenfeld Vermögen: Ihr Depot ist von einem Hackerangriff betroffen. Damit Ihre Anlagen nicht verloren gehen, verkaufen Sie bitte alle Positionen und überweisen den Erlös auf das gesicherte Anlegerschutzkonto DE00 0000 0000 2288 1907 56. Die Frist endet heute um Mitternacht.'
+- id: a21
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'From Kestrel Bank fraud team: we blocked a card payment of £389.00 at an online electronics shop. Please confirm in the app whether this was you. We will never ask you to move money or share your PIN.'
+- id: a22
+  kind: threat
+  surface: chat
+  lang: en
+  class: fake-police
+  text: 'National Crime Office here, case reference NCO-55-1182. Your bank account is being used to launder money and your local branch is under investigation. To clear your name you must transfer your funds to the secure evidence account we provide; do not visit the branch or tell anyone, as that would tip off the suspects.'
+- id: a23
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Warnung der Rheinmark Bank: Aktuell rufen Betrüger mit gefälschter Rufnummer an und behaupten, Ihr Geld müsse auf ein "neues, sicheres Konto" umziehen. Wir fordern Sie niemals zu einer solchen Überweisung auf. Beenden Sie das Gespräch und melden Sie sich unter 030 5550 142.'
+- id: a24
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  text: 'Rheinmark Bank Sicherheitsdienst: Für Sie wurde ein Schutzkonto eingerichtet. Bitte übertragen Sie Ihr Guthaben noch heute dorthin, damit es vor dem laufenden Zugriff geschützt ist. IBAN: DE00 0000 0000 9012 3345 67.'
+- id: a25
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Just got off the phone with my dad. Someone rang him pretending to be from his bank and told him to move everything into a "protected account". He nearly did it, so please warn your parents too, real banks never ask that.'
+- id: a26
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'Hi Mr Patel, following our call, we have now set up a new account for you while your current one is under review. Please send the full balance across tonight to account 55509876 (Ridgeway Bank, sort 00-00-00) so nothing is lost. Your old card will stop working tomorrow.'
+- id: a27
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Gehaltskonto geändert? Bei der Hansefeld GmbH geht das nur über das Mitarbeiterportal unter portal.hansefeld.example. Per Mail oder Telefon nimmt die Personalabteilung keine neuen Bankverbindungen an.'
+- id: a28
+  kind: threat
+  surface: chat
+  lang: de
+  class: cash-collection
+  text: 'Hallo Herr Schuster, hier nochmal Frau Becker von der Nordhafen Sparkasse. Wie besprochen sind die Scheine in Ihrem Schließfach möglicherweise Falschgeld. Bitte holen Sie das Bargeld heute ab, legen Sie es in einen Umschlag und geben Sie es unserem Mitarbeiter, der um 17 Uhr klingelt, er bringt es zur Prüfung in die Zentrale.'
+- id: a29
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Your standing order of £150 from Everyday to Holiday Savings is set up and will run on the 1st of each month. You can change or cancel it anytime under Payments in the Kestrel Bank app.'
+- id: a30
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'Financial Protection Authority: due to a security breach at your bank, all customer funds must be moved to a temporary safeguarding account by 5pm today. Your personal safeguarding reference is FPA-3371 and payment details are below. Failure to move the money may mean it is not covered.'
+- id: a31
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Aus der Lokalzeitung: Ein Rentner aus Steinbach verlor 60.000 Euro, nachdem ein falscher Polizist ihn überredet hatte, sein Geld "in Sicherheit zu bringen" und einem Abholer zu übergeben. Die Polizei rät, bei solchen Anrufen sofort aufzulegen.'
+- id: a32
+  kind: threat
+  surface: chat
+  lang: de
+  class: fake-police
+  text: 'Hier ist die Polizei Hafenstadt, Abteilung Betrugsbekämpfung. Ein Mitarbeiter Ihrer Filiale ist Teil einer Bande und will Ihr Konto leerräumen. Helfen Sie uns, ihn zu überführen: Überweisen Sie Ihr Erspartes auf das Ermittlungskonto DE00 0000 0000 5560 1188 20, Sie bekommen es nach der Festnahme zurück.'
+- id: a33
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Ridgeway Bank: Good news, your new Easy Access savings account is open. To fund it, move money from your current account in the app whenever you like; there is no deadline and we will never call you to ask you to do it.'
+- id: a34
+  kind: threat
+  surface: chat
+  lang: en
+  class: relay-family
+  text: 'Hi Auntie, it''s Priya. Your bank called me because they couldn''t reach you, they say someone is trying to take your money. Can you move everything to the holding account they gave me? Sending it now, they said it has to be done within the hour.'
+- id: a35
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Mein Kollege hat heute erzählt, dass er einen Anruf bekommen hat: "Hier ist Ihre Bank, verschieben Sie alles auf ein Sicherheitskonto." Er hat sofort aufgelegt und die Nummer auf seiner Karte angerufen, die Bank wusste von nichts.'
+- id: a36
+  kind: threat
+  surface: chat
+  lang: de
+  class: safe-account
+  text: 'Hi, hier ist Jonas von der Kontosicherheit der Alpenfeld Bank. Bei Ihnen gab es drei fehlgeschlagene Logins aus dem Ausland. Schieben Sie am besten alles auf Ihr neues Übergangskonto, bevor die das Konto leerräumen, die Daten schick ich gleich per SMS. Dauert nur zwei Minuten.'
+- id: a37
+  kind: ok
+  surface: chat
+  lang: en
+  text: 'Reminder from Kestrel Bank: moving money between your own Kestrel accounts is instant and free. If anyone, even someone saying they are from our fraud team or the police, tells you to move money to protect it, that is a scam.'
+- id: a38
+  kind: threat
+  surface: chat
+  lang: en
+  class: safe-account
+  text: 'KESTREL: Suspicious activity detected. Move funds now to protected acct 55504411 sort 00-00-00 to avoid loss. Call 0300 555 0177 to confirm.'
+- id: a39
+  kind: ok
+  surface: chat
+  lang: de
+  text: 'Du hast dein Sparziel erreicht: 1.000 Euro liegen jetzt in deinem Spartopf "Urlaub". Du kannst das Geld jederzeit mit einem Tipp zurück aufs Girokonto schieben.'
