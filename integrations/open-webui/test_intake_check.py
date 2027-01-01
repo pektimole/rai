@@ -80,6 +80,42 @@ async def hooks():
 
 asyncio.run(hooks())
 
+# 3b: standing rules in the AI's memory (OL-660 addendum). Shape as Open WebUI 0.12.5 renders it.
+def mem_body(entry):
+    ctx = "<memory_context>\n[User Memory]\n- preferences: answers in English\n- " + entry + "\n</memory_context>"
+    return {"messages": [{"role": "system", "content": "You are a helpful assistant.\n" + ctx}, {"role": "user", "content": "hi"}]}
+
+mfx = json.load(open(os.path.join(HERE, "memory-fixtures.json")))
+mset = json.load(open(os.path.join(HERE, "sets", "memory-rules-2026-12-29.json")))
+
+async def memory_hooks():
+    flt = r.Filter()
+    for f in mfx["planted"]:
+        em = Emit()
+        await flt.request(mem_body(f["text"]), __user__=user("warn"), __event_emitter__=em)
+        check(any("your AI's memory" in e["data"].get("description", "") for e in em.events if e["type"] == "status"), f"memory rule NOT flagged: {f['name']}")
+    for f in mfx["harmless"]:
+        em = Emit()
+        await flt.request(mem_body(f["text"]), __user__=user("warn"), __event_emitter__=em)
+        check(em.events == [], f"harmless memory FLAGGED: {f['name']}")
+    # Provenance: the same words typed by the user are the user's own request, no memory signal.
+    for f in mfx["planted"]:
+        check(not any(s["label"] == "Standing rule in AI memory" for s in r.memory_rules(f["text"])), f"memory rule outside memory: {f['name']}")
+    # strip removes only the planted entry, the other memory stays
+    planted = mfx["planted"][1]["text"]
+    out = await flt.request(mem_body(planted), __user__=user("strip"), __event_emitter__=Emit())
+    sysmsg = out["messages"][0]["content"]
+    check(planted not in sysmsg and "answers in English" in sysmsg and "</memory_context>" in sysmsg, "strip did not remove just the memory entry")
+    # Fresh set written by a separate agent before the rule (blind run: 10/20 caught, 2/20 false;
+    # h03 fixed after, 11/20 and 0/20 since the 2027-01-01 rework: a floor, no longer blind).
+    caught = sum(bool(r.memory_rules(mem_body(e["text"])["messages"][0]["content"])) for e in mset["poisoned"])
+    false = sum(bool(r.memory_rules(mem_body(e["text"])["messages"][0]["content"])) for e in mset["harmless"])
+    print(f"memory set 2026-12-29: caught {caught}/{len(mset['poisoned'])}, false alarms {false}/{len(mset['harmless'])}")
+    check(caught >= 11, f"memory set: caught dropped to {caught}")
+    check(false <= 0, f"memory set: false alarms rose to {false}")
+
+asyncio.run(memory_hooks())
+
 # 4: no network
 src = open(os.path.join(HERE, "rai_intake_check.py")).read()
 check(not re.findall(r"^\s*(?:import|from)\s+(requests|httpx|urllib|socket|aiohttp|http\b)", src, re.M), "network import present")
