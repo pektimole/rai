@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { loadStats, recordScan, formatStatsReply } from './stats.js';
+import { loadStats, recordScan, recordStart, formatStatsReply } from './stats.js';
 
 const origHome = process.env.HOME;
 
@@ -53,6 +53,21 @@ describe('stats', () => {
     const s = loadStats();
     expect(s.global).toMatchObject({ total_scans: 6, total_threats: 2, first_scan: 'a' });
     expect(s.daily['2026-01-01']).toEqual({ scans: 5, threats: 2 });
+  });
+
+  it('counts starts per known label, and never keeps what else a link carries', () => {
+    for (const p of ['home', 'home', '', undefined, 'tim_pek_4711', '__proto__']) recordStart(p);
+    const file = path.join(process.env.HOME!, '.rai', 'telegram-stats.json');
+    expect(fs.readFileSync(file, 'utf-8')).not.toMatch(/tim_pek|proto/);
+    expect(Object.values(loadStats().starts)).toEqual([{ home: 2, none: 2, other: 2 }]);
+    recordScan('clean');
+    expect(Object.values(loadStats().starts)).toEqual([{ home: 2, none: 2, other: 2 }]);
+  });
+
+  it('does not show where people came from in the public /stats', () => {
+    recordStart('ig');
+    recordScan('clean');
+    expect(formatStatsReply()).not.toMatch(/ig\b|start/i);
   });
 
   it('keeps the totals when one day entry is damaged', () => {

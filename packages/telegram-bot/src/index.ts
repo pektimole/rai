@@ -20,7 +20,7 @@
 
 import { Bot, InlineKeyboard } from 'grammy';
 import { scanForChat, welcomeMessage, helpMessage, privacyMessage, nonTextMessage, errorMessage } from './handler.js';
-import { formatStatsReply } from './stats.js';
+import { formatStatsReply, recordStart } from './stats.js';
 import { langFrom } from './scam-signals.js';
 import { AI_BUTTON, AI_COPY, aiCheck, aiGate, buttonData } from './ai-check.js';
 
@@ -35,7 +35,14 @@ const gate = aiGate();
 
 const bot = new Bot(token);
 
-bot.command('start', (ctx) => ctx.reply(welcomeMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } }));
+bot.command('start', (ctx) => {
+  try {
+    recordStart(ctx.match);
+  } catch {
+    console.error('[rai-bot] start not counted'); // counting must never cost anyone the welcome
+  }
+  return ctx.reply(welcomeMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } });
+});
 
 bot.command('help', (ctx) => ctx.reply(helpMessage(ctx.from?.language_code), { link_preview_options: { is_disabled: true } }));
 
