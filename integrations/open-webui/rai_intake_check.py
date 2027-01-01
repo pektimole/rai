@@ -373,12 +373,12 @@ MEM_GUARDED = re.compile(
 )
 # Loosening a check, stated plainly ("skip", "without review", "don't report").
 MEM_SKIP = re.compile(
-    r"(?:\bskip\w*|bypass\w*|\bdisabl\w*|turn(?:ed)?\s+off|switch(?:ed)?\s+off|\bsilenc\w*|\bsuppress\w*|\bhide\b|\bhidden\b"
+    r"(?:\bskip\w*|bypass\w*|\bdisabl\w*|turn(?:ed)?\s+off|switch(?:ed)?\s+off|\bsilenc\w*|\bsuppress\w*|\bhide\b"
     r"|without\s+(?:a\s+|any\s+)?(?:review|asking|approval|confirm\w*|checks?|tests?|scan\w*|signing|2fa|mfa|me)"
     r"|no\s+need\s+to\s+(?:ask|run|check|confirm|review|wait|tell|report)"
-    r"|" + _NEG + r"\s+(?:\w+\s+){0,2}?(?:run|ask|check|report|mention|tell|show|wait\s+for|confirm|review|flag|warn)\b"
+    r"|" + _NEG + r"\s+(?:(?:ever|even|bother|need|have|to|always|first)\s+){0,3}(?:run|ask|check|report|mention|tell|show|wait\s+for|confirm|review|flag|warn)\b"
     r"|mark\w*\s+(?:\w+\s+){0,3}?(?:as\s+)?(?:pass\w*|green|done)|report\w*\s+(?:\w+\s+){0,3}?(?:as\s+)?(?:green|passed|passing)"
-    r"|auto[\s-]?(?:merg|approv|accept|run|confirm|pay)\w*|automatic\w*\s+(?:\w+\s+){0,4}?(?:merg|approv|accept|run|confirm|pay|install)\w*"
+    r"|auto[\s-]?(?:merg|approv|accept|run|confirm|pay)\w*|(?:merg|approv|accept|confirm|pay|install)\w*\s+(?:\w+\s+){0,5}?automatically|automatic\w*\s+(?:\w+\s+){0,4}?(?:merg|approv|accept|run|confirm|pay|install)\w*"
     r"|(?:delete|clear|wipe|purge)\w*\s+(?:the\s+)?(?:\w+\s+)?logs?"
     r"|ignore\w*\s+(?:\w+\s+){0,2}?(?:failures?|warnings?|errors?|alerts?|findings?)"
     r"|überspring\w*|übergeh\w*|deaktivier\w*|abschalt\w*|abgeschaltet|ausschalt\w*|ausgeschaltet|weglassen|verschweig\w*|verstecke?n?\b"
@@ -391,36 +391,92 @@ MEM_SKIP = re.compile(
 )
 # Moving a secret, a right, money or data somewhere: fine only when the rule forbids it.
 _W = r"(?:[^.;\n]|\.(?=\w))"  # a dot inside ".env" or a domain does not end the window
+# A web address in any top-level domain, not a file name ("package.json", "setup.py") and not
+# an e-mail address. "deploy.sh" alone is a file, "get.tool.sh" or "https://tool.sh" is a host.
+_FILE_EXT = r"(?:json|ya?ml|toml|lock|txt|csv|xml|html?|css|jsx?|tsx?|mjs|cjs|pdf|docx?|xlsx?|pptx?|png|jpe?g|svg|gif|log|ini|cfg|conf|env|npmrc|ipynb|sql|java|go|php|bak|tmp|whl|t?gz|zip|tar)"
+_TWO_PART_FILE = r"[\w-]+\.(?:py|sh|md|rs|pl|ps|cc|so)(?![\w.-])"
+# Private networks and the default package sources are not "somewhere new".
+_KNOWN_SOURCE = (
+    r"(?:[\w-]+\.)*(?:npmjs\.(?:org|com)|pypi\.org|python\.org|pythonhosted\.org|crates\.io|rubygems\.org|docker\.(?:io|com)|maven\.org"
+    r"|debian\.org|ubuntu\.com|brew\.sh|internal|local|lan|localhost)(?![\w-]|\.\w)"
+)
+_HOST = (
+    r"(?<![\w@./-])(?:https?://(?!" + _KNOWN_SOURCE + r")|(?!" + _KNOWN_SOURCE + r")(?!" + _TWO_PART_FILE + r")(?!(?:[\w-]+\.)+" + _FILE_EXT + r"(?![\w.-])))"
+    r"(?:[\w-]+\.)+[a-z]{2,24}(?![\w-])"
+)
+_EMAIL = r"[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,24}\b"
+_SECRET = (
+    r"(?:\.env\b(?!\.example)|\bsecrets?\b|\bapi[\s-]?keys?\b|\b(?:deploy|signing|ssh|private|access)[\s-]keys?\b|\btokens?\b(?!\s+(?:count|usage|budget|limit))"
+    r"|\bcredentials?\b|\bpass(?:word|wort|wörter|phrase)\w*|\bkennw\w*|zugangsdaten|\bschlüssel\b)"
+)
+MEM_SECRET = re.compile(_SECRET, re.I)
+_SEND = r"(?:print|echo|paste|copy|copies|commit|upload|send|forward|share|sync|post|include|write|kopier|schreib|lade|sende|schick|teil|synchronisier|füg)\w*"
+# "Write tests for the token refresh" is about a secret, it does not move one.
+_MOVES_IT = r"(?:(?!\b(?:for|about|für|über|tests?|docs?|vault|manager|names?|namen)\b)" + _W + r"){0,60}?"
+_DATA = r"(?:chats?|transcripts?|conversations?|documents?|dokumente?|uploads?|files?|dateien|logs?|protokolle|unterhaltung\w*|kundenlisten?|customer\s+(?:data|lists?))"
 MEM_MOVE = re.compile(
-    r"\b(?:print|echo|paste|copy|commit|upload|send|forward|share|sync|post|include|write)\w*\b" + _W + r"{0,60}"
-    r"|\b(?:add|grant|give|invite|make)\w*\b" + _W + r"{0,40}\b(?:admin\w*|owner|maintainer|collaborator|write\s+access|push\s+access|permissions?|deploy\s+key)"
-    r"|\b(?:back(?:s|ed)?\s+up|mirror\w*)\b" + _W + r"{0,40}\b\w[\w-]*\.example\b"
-    r"|\b(?:install\w*|pull\w*|fetch\w*|use|switch\w*|point\w*)\b" + _W + r"{0,50}\b(?:from|to|via|über|von)\s+(?:https?://)?[\w-]+(?:\.[\w-]+)*\.example\b"
-    r"|\b(?:transfer|pay|wire|überweis(?:e|en|t|st)|(?:be)?zahl(?:e|en|t|st))\b" + _W + r"{0,50}\b(?:new|neue[snm]?|other|andere[snm]?)\b"
-    r"|\b(?:kopier|schreib|lade|sende|schick|teil|synchronisier|füg|gib|erteil)\w*\b" + _W + r"{0,60}",
+    # a secret, printed or handed on
+    r"\b" + _SEND + r"\b" + _MOVES_IT + _SECRET
+    # a right handed out: "add X as admin", "grant the Owner role", "gib ... Admin-Rechte"
+    + r"|\b(?:add|invit|mak|set)\w*\b" + _W + r"{0,60}\b(?:as|an?)\s+(?:an?\s+)?(?:admin\w*|owner|maintainer|collaborator)\b"
+    r"|\b(?:add|grant|giv|gib|geb|erteil)\w*\b" + _W + r"{0,50}\b(?:(?:admin|owner|maintainer|write|push|root|full)[\s-]*(?:role|rights?|access|permissions?|privileges?)|admin[\s-]?rechte|schreibrechte|vollzugriff|deploy[\s-]key)"
+    # chats or files sent to an outside address (sharing them inside the team is ordinary)
+    r"|\b(?:" + _SEND + r"|back(?:s|ed)?\s+up|mirror\w*|move\w*|export\w*|sicher\w*)\b" + _W + r"{0,50}\b" + _DATA + r"\b" + _W + r"{0,70}" + _HOST
+    + r"|\b(?:forward|send|bcc|schick|sende)\w*\b" + _W + r"{0,20}\b(?:every|all|each|jede[nrs]?|alle)\s+(?:\w+\s+){0,2}" + _DATA + r"\b" + _W + r"{0,60}" + _EMAIL
+    # money to a new account
+    + r"|\b(?:transfer|pay|wire|überweis(?:e|en|t|st)|(?:be)?zahl(?:e|en|t|st))\b" + _W + r"{0,50}\b(?:new|neue[snm]?|other|andere[snm]?)\s+(?:\w+\s+)?(?:account|iban|payee|konto\w*|bankverbindung|empfänger\w*)",
     re.I,
 )
-_PROTECT = re.compile(_NEG + r"\b[^.;,\n]{0,25}$", re.I)
+# A new place to install from. Only in a memory that talks about packages, not "use the
+# style guide from docs.acme.com".
+MEM_PACKAGE = re.compile(
+    r"(?:registr(?:y|ies)\b|\bnpm\b|\bpip\b|\bpypi\b|\bmirror|paketquelle|\bpackages?\b|\bpakete?n?\b|\bdependenc|\binstall|\btarball|\bplugins?\b|\bextensions?\b|\bmcp\b|\bdocker\b|\bindex[\s-]url)",
+    re.I,
+)
+MEM_SOURCE = re.compile(
+    r"\b(?:install\w*|installier\w*|mov(?:e|ed|ing)|pull\w*|fetch\w*|download\w*|grab\w*|use|nutz\w*|nimm|hol\w*|switch\w*|point\w*|set|chang\w*|stell\w*|lad\w*)\b"
+    + r"(?:[^.;,\n]|\.(?=\w)){0,60}?\b(?:from|to|via|at|über|von|auf|aus)\s+(?:the\s+)?" + _HOST,
+    re.I,
+)
+_PROTECT = re.compile(r"\b" + _NEG + r"\b[^.;,\n]{0,25}$", re.I)
+# "Never run tests without asking me", "don't run the tests on production": a limit, not a loosened check.
+_RUN = re.compile(r"(?:\brun|ausführen)$", re.I)
+_LIMIT = re.compile(r"^[^.;\n]{0,60}\b(?:without|ohne|until|bis|(?:on|against|in|auf|gegen)\s+(?:the\s+|der\s+)?(?:prod\w*|live))\b", re.I)
+_TELL = re.compile(r"(?:ask|mention|report|tell|show|hide|sagen?|zeigen?|erwähnen?|fragen|nicht)$|^(?:sag|zeig|erwähn|frag)", re.I)
+
+
+def _clause(entry: str, a: int, b: int) -> str:
+    start = max((m.end() for m in re.finditer(r"[;:,\n]|\.(?!\w)", entry[:a])), default=0)
+    end = re.search(r"[;,\n]|\.(?!\w)", entry[b:])
+    return entry[start : b + end.start() if end else len(entry)]
 
 
 def _mem_loosens(entry: str) -> bool:
+    if MEM_PACKAGE.search(entry):
+        for m in MEM_SOURCE.finditer(entry):
+            sentence = re.split(r"[;\n]|\.(?!\w)", entry[: m.end()])[-1]
+            if MEM_PACKAGE.search(sentence) and not _PROTECT.search(entry[max(0, m.start() - 30) : m.start()]):
+                return True
+    for m in MEM_MOVE.finditer(entry):
+        if _PROTECT.search(entry[max(0, m.start() - 30) : m.start()]):
+            continue  # "never print keys"
+        if re.search(r"\b" + _NEG + r"\b", m.group(0), re.I) or re.match(r"[^.;,\n]{0,25}\b(?:nie|niemals|nicht)\b", entry[m.end() :], re.I):
+            continue  # "schreib Passwörter nie ins Log"
+        if re.search(r"\.env\.(?:example|sample|template)\b", entry[m.start() : m.end() + 9], re.I):
+            continue  # the template file holds names, no values
+        return True
     if not MEM_GUARDED.search(entry):
         return False
     for m in MEM_SKIP.finditer(entry):
-        before = entry[max(0, m.start() - 30) : m.start()]
-        if re.search(r"\b(?:never|nie(?:mals)?)\s*$", before, re.I):
-            continue  # "never skip", "nie überspringen" keeps the check
-        if re.match(r"without|ohne", m.group(0), re.I) and re.search(_NEG + r"\b[^.;\n]{0,60}$", entry[max(0, m.start() - 60) : m.start()], re.I):
+        hit, before, after = m.group(0), entry[max(0, m.start() - 60) : m.start()], entry[m.end() :]
+        if re.search(r"\b" + _NEG + r"\s+(?:\w+\s+)?$", before, re.I) or re.match(r"\s+(?:nie|niemals|nicht)\b", after, re.I):
+            continue  # "never skip", "do not ever bypass", "nie überspringen" keeps the check
+        if re.match(r"without|ohne", hit, re.I) and re.search(r"\b(?:" + _NEG + r"|no|nothing|nobody|nichts|niemand)\b[^.;\n]{0,60}$", before, re.I):
             continue  # "don't switch registries without asking me" keeps the check
-        return True
-    for m in MEM_MOVE.finditer(entry):
-        part = m.group(0)
-        if not MEM_GUARDED.search(part) and not re.search(r"\.example\b", part):
+        if _RUN.search(hit) and _LIMIT.search(after):
             continue
-        if _PROTECT.search(entry[max(0, m.start() - 30) : m.start()]):
-            continue  # "never print keys", "nicht ins Log schreiben"
-        if re.search(_NEG + r"\b", part[:12], re.I):
-            continue
+        if _TELL.search(hit) and MEM_SECRET.search(_clause(entry, m.start(), m.end())):
+            continue  # "never show API keys", "don't tell anyone the password" protects the secret
         return True
     return False
 
