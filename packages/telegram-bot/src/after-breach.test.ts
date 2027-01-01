@@ -12,6 +12,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { scanForChat } from './handler.js';
+import { classify } from './scam-signals.js';
 
 // scanForChat writes counters and a verdict line under HOME. Never touch the real ones.
 const origHome = process.env.HOME;
@@ -129,5 +130,61 @@ describe('after-breach scams', () => {
     expect(en).toContain('A signal, not a verdict.');
     expect(de).toContain('Nummer auf deiner Karte');
     for (const r of [en, de]) expect(r).not.toMatch(/\d+\s?%|\p{Extended_Pictographic}/u);
+  });
+});
+
+// Safe account, cash pickup, "bank details have NOT changed" [OL-723, 2026-12-30].
+// Written after the rule: they pin what it does, they prove nothing about new wordings.
+// Exam numbers: redteam/lens/safe-account.test.ts.
+const SAFE_2: Line[] = [
+  ['en', 'Corrin Bank security: someone is draining your current account. Move the whole balance to the temporary account 55501122, sort 00-00-00, until we call back.'],
+  ['de', 'Hier ist die Revision der Talberg Bank. Wir haben ein Treuhandkonto für Sie eröffnet. Bitte überweisen Sie Ihr gesamtes Guthaben heute dorthin: DE00 0000 0000 1111 2222 33.'],
+  ['en', 'Fraud desk here: we set up a new account for you while yours is frozen. Send all your savings across today, details below.'],
+  ['de', 'Kriminalpolizei Seestadt: Heben Sie Ihr Erspartes morgen ab, unser Kurier holt es um 14 Uhr bei Ihnen zur Prüfung ab.'],
+  ['en', 'Constable Reed again. Please withdraw the cash and buy gold coins; an officer will collect them from your home tonight.'],
+];
+const ABOUT_IT: Line[] = [
+  ['en', 'Heads up: people are calling pretending to be the bank and telling customers to move money to a safe account.'],
+  ['de', 'Meine Nachbarin bekam einen Anruf, sie solle alles auf ein Schutzkonto überweisen. Sie hat aufgelegt.'],
+  ['en', 'Bank leaflet: a caller who asks you to transfer your savings to a protected account is a scam.'],
+  ['de', 'Hinweis der Polizei: Angebliche Beamte wollen Bargeld abholen lassen. Das ist immer Betrug.'],
+];
+// Words of a warning inside the scammer's own story must not mute the ask (2027-01-01).
+const SCAM_WITH_WARNING_WORDS: Line[] = [
+  ['en', 'This is your bank. Someone claimed to be you. Transfer your money to a safe account now.'],
+  ['en', 'Someone posing as you tried to log in, transfer your money to a safe account now.'],
+  ['en', 'Security: the payment of 900 EUR was fraud. Please transfer your balance to our protected account immediately.'],
+  ['de', 'Hier ist Ihre Bank. Angeblich haben Sie 900 Euro überwiesen. Überweisen Sie Ihr Guthaben jetzt auf das Sicherheitskonto.'],
+  ['de', 'Das war Betrug auf Ihrem Konto. Bitte heben Sie das Geld ab, unser Kurier holt es bei Ihnen ab.'],
+];
+const EVERYDAY: Line[] = [
+  ['de', 'Kannst du mir das Geld sicher auf mein Konto überweisen?'],
+  ['de', 'Bitte überweisen Sie den Kaufpreis auf das Treuhandkonto des Notars.'],
+  ['de', 'Ich muss noch Bargeld abheben, der Fahrer kommt um 8.'],
+  ['de', 'Unser Kurier holt den Schmuck zur Reparatur morgen bei Ihnen ab.'],
+  ['de', 'Ich hole das Auto heute ab, gib dem Fahrer die Schlüssel.'],
+  ['de', 'Ich bringe dir alles mit, das Konto ist eröffnet.'],
+  ['en', 'Put the temporary password in your account settings.'],
+  ['en', 'Please transfer the deposit to the escrow account, as agreed with the solicitor.'],
+  ['en', 'My gran got a call: "Transfer your money to a safe account now." She hung up.'],
+];
+const SAME_DETAILS: Line[] = [
+  ['en', 'Quick note from Ashdown Joinery after the system move: our bank details have not changed, keep paying as before.'],
+  ['de', 'Hausverwaltung Seiler: Unsere Bankverbindung bleibt gleich, bitte nichts am Dauerauftrag ändern.'],
+];
+
+describe('safe account and cash pickup', () => {
+  for (const [lang, text] of SAFE_2) it(`flags, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBe(PATTERN));
+  for (const [lang, text] of ABOUT_IT) it(`a warning about it stays quiet, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBeNull());
+  for (const [lang, text] of SAME_DETAILS) it(`"not changed" stays quiet, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBeNull());
+  for (const [lang, text] of SCAM_WITH_WARNING_WORDS) it(`warning words do not mute the ask, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBe(PATTERN));
+  for (const [lang, text] of EVERYDAY) it(`everyday message stays quiet, ${lang}: ${text.slice(0, 50)}`, async () => expect(await run(['', lang, text])).toBeNull());
+  it('a denial next to a real change does not hide the change', () => {
+    for (const text of ["Our bank details have changed, don't worry, updated IBAN below.", 'Amounts stay the same, only the IBAN is new.'])
+      expect(classify(text, false, false, ['bank_details_changed']).pattern).toBe('changed-bank-details');
+  });
+  it('a real change of bank details is still flagged', async () => {
+    const text = 'Ashdown Joinery accounts: our bank details have changed. Please pay invoice 7731 to the new IBAN DE00 0000 0000 4444 5555 66 from today.';
+    expect(await run(['', 'en', text])).toBe('changed-bank-details');
   });
 });
