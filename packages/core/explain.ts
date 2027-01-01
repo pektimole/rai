@@ -59,7 +59,8 @@ export interface ExplainOptions {
 
 export interface ExplainResult {
   /** Does something stand out? For layout and tests, never shown as a verdict.
-   *  null = no model answered, so nobody looked beyond the known patterns. */
+   *  null = unknown: no model answered (tier p0-only), or the model's rating was missing
+   *  or unreadable and it gave no steps. Its notices are still shown, without a rating. */
   stands_out: boolean | null;
   notices: string[];
   steps: string[];
@@ -320,7 +321,8 @@ export async function explain(input: ExplainInput, opts: ExplainOptions): Promis
     if (!answer) continue;
     const notices = clean(answer.notices);
     // Older or stubborn models may leave the field out: steps mean something stands out.
-    const stands_out = answer.stands_out ?? answer.steps.length > 0;
+    // No steps and no readable rating ("high", cut off): unknown, never "nothing stands out".
+    const stands_out = answer.stands_out ?? (answer.steps.length > 0 ? true : null);
     const steps = stands_out ? clean(answer.steps) : [];
     if (notices.length === 0) continue;
     if (t.tier === 'cloud') opts.onCloudUse?.();
@@ -429,7 +431,9 @@ export function renderExplain(r: ExplainResult): string {
     const o = r.lang === 'de' ? ['Mir fällt nichts auf. Das heißt nicht, dass es sicher ist.', 'Angeschaut habe ich'] : r.lang === 'es' ? ['No veo nada llamativo. Eso no significa que sea seguro.', 'Lo que he mirado'] : ['Nothing stands out to me. That does not mean it is safe.', 'What I looked at'];
     return [o[0], '', o[1], ...r.notices.map((n) => `- ${n}`), '', r.note].join('\n');
   }
-  if (r.notices.length) out.push(h[0], ...r.notices.map((n) => `- ${n}`), '');
+  // No readable rating: show what the model saw, claim neither "stands out" nor "nothing".
+  const seen = r.lang === 'de' ? 'Das habe ich gesehen' : r.lang === 'es' ? 'Esto es lo que he visto' : 'What I saw';
+  if (r.notices.length) out.push(r.stands_out === null ? seen : h[0], ...r.notices.map((n) => `- ${n}`), '');
   if (r.steps.length) out.push(h[1], ...r.steps.map((s, i) => `${i + 1}. ${s}`), '');
   out.push(r.note);
   return out.join('\n');

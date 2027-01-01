@@ -132,7 +132,7 @@ describe('stands_out and time limit (2026-12-27)', () => {
 
   it('a model that leaves the field out: steps decide', async () => {
     expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":["b"]}'))).stands_out).toBe(true);
-    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":[]}'))).stands_out).toBe(false);
+    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":[]}'))).stands_out).toBeNull();
   });
 
   it('no model: nobody looked, so it says neither', async () => {
@@ -182,6 +182,22 @@ describe('answers a little off shape are read, not thrown away (2026-12-29)', ()
     expect(r.stands_out).toBe(true);
     const q = await one('{"stands_out": "false", "notices": ["Eine Terminerinnerung"], "steps": [], "lang": "de"}');
     expect(q.stands_out).toBe(false);
+  });
+
+  it('a missing or unreadable rating without steps is unknown, never "nothing stands out"', async () => {
+    const warning = 'The sender asks you to move money today.';
+    for (const rating of ['"stands_out":"high",', '"stands_out":null,', '"stands_out":2,', '']) {
+      const r = await one(`{${rating}"notices":["${warning}"],"steps":[],"lang":"en"}`);
+      expect(r.tier).toBe('cloud');
+      expect(r.stands_out).toBeNull();
+      const shown = renderExplain(r);
+      expect(shown).toContain(warning);
+      expect(shown).toContain('What I saw');
+      expect(shown).not.toMatch(/Nothing stands out|What stands out/);
+    }
+    // Steps still mean something stands out; a readable "false" still means it does not.
+    expect((await one('{"stands_out":"high","notices":["a"],"steps":["b"]}')).stands_out).toBe(true);
+    expect((await one('{"stands_out":"no","notices":["a"],"steps":[]}')).stands_out).toBe(false);
   });
 
   it('one notice as a plain string, missing steps, too many lines', async () => {
