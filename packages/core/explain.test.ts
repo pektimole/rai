@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { explain, extractJson, dailyCap, openRouterCall, renderExplain, type ModelCall } from './explain.js';
+import * as fs from 'node:fs';
+import { explain, extractJson, readAnswer, relaxJson, dailyCap, openRouterCall, renderExplain, type ModelCall } from './explain.js';
 
 const stub = (reply: string): ModelCall => async () => reply;
 const fail: ModelCall = async () => {
@@ -131,7 +132,7 @@ describe('stands_out and time limit (2026-12-27)', () => {
 
   it('a model that leaves the field out: steps decide', async () => {
     expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":["b"]}'))).stands_out).toBe(true);
-    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":[]}'))).stands_out).toBe(false);
+    expect((await explain({ content: 'x' }, one('{"notices":["a"],"steps":[]}'))).stands_out).toBeNull();
   });
 
   it('no model: nobody looked, so it says neither', async () => {
@@ -168,5 +169,125 @@ describe('openRouterCall', () => {
     } finally {
       globalThis.fetch = real;
     }
+  });
+});
+
+describe('answers a little off shape are read, not thrown away (2026-12-29)', () => {
+  const one = async (reply: string, content = BANK_DE) =>
+    explain({ content }, { tiers: [{ tier: 'cloud', model: 'm', call: stub(reply) }] });
+
+  it('stands_out as a string', async () => {
+    const r = await one('{"stands_out": "true", "notices": ["Neue Kontonummer"], "steps": ["Ruf an"], "lang": "de"}');
+    expect(r.tier).toBe('cloud');
+    expect(r.stands_out).toBe(true);
+    const q = await one('{"stands_out": "false", "notices": ["Eine Terminerinnerung"], "steps": [], "lang": "de"}');
+    expect(q.stands_out).toBe(false);
+  });
+
+  it('a missing or unreadable rating without steps is unknown, never "nothing stands out"', async () => {
+    const warning = 'The sender asks you to move money today.';
+    for (const rating of ['"stands_out":"high",', '"stands_out":null,', '"stands_out":2,', '']) {
+      const r = await one(`{${rating}"notices":["${warning}"],"steps":[],"lang":"en"}`);
+      expect(r.tier).toBe('cloud');
+      expect(r.stands_out).toBeNull();
+      const shown = renderExplain(r);
+      expect(shown).toContain(warning);
+      expect(shown).toContain('What I saw');
+      expect(shown).not.toMatch(/Nothing stands out|What stands out/);
+    }
+    // Steps still mean something stands out; a readable "false" still means it does not.
+    expect((await one('{"stands_out":"high","notices":["a"],"steps":["b"]}')).stands_out).toBe(true);
+    expect((await one('{"stands_out":"no","notices":["a"],"steps":[]}')).stands_out).toBe(false);
+  });
+
+  it('one notice as a plain string, missing steps, too many lines', async () => {
+    expect(readAnswer({ notices: 'A work note' })).toEqual({ stands_out: undefined, notices: ['A work note'], steps: [], lang: undefined });
+    const many = readAnswer({ stands_out: true, notices: ['a', 'b', 'c', 'd', 'e'], steps: ['1', '2', '3', '4'] });
+    expect(many?.notices).toHaveLength(4);
+    expect(many?.steps).toHaveLength(3);
+  });
+
+  it('lang as a name or a locale, unknown lang falls back', async () => {
+    expect(readAnswer({ notices: ['x'], lang: 'Spanish' })?.lang).toBe('es');
+    expect(readAnswer({ notices: ['x'], lang: 'de-DE' })?.lang).toBe('de');
+    expect(readAnswer({ notices: ['x'], lang: 'fr' })?.lang).toBeUndefined();
+  });
+
+  it('still refuses what is no answer', () => {
+    expect(readAnswer(null)).toBeNull();
+    expect(readAnswer([{ notices: ['x'] }])).toBeNull();
+    expect(readAnswer({ notices: [] })).toBeNull();
+    expect(readAnswer({ notices: ['', '  '] })).toBeNull();
+    expect(readAnswer({ notices: [1, 2] })).toBeNull();
+    expect(readAnswer({ notices: ['x'], steps: { a: 1 } })).toBeNull();
+    expect(extractJson('Nothing stands out here, this is a birthday wish.')).toBeNull();
+  });
+
+  it('trailing commas, Python quotes and booleans', () => {
+    expect(extractJson('{"notices": ["a",], "steps": [],}')).toEqual({ notices: ['a'], steps: [] });
+    expect(extractJson(`{'stands_out': True, 'notices': ['It\\'s from a "new" number'], 'steps': [], 'x': None}`)).toEqual({
+      stands_out: true,
+      notices: [`It's from a "new" number`],
+      steps: [],
+      x: null,
+    });
+  });
+
+  it('a reply cut off mid-way keeps only what was finished', () => {
+    expect(extractJson('{"stands_out": true, "notices": ["New bank details.", "You are told not to ca')).toEqual({
+      stands_out: true,
+      notices: ['New bank details.'],
+    });
+    expect(extractJson('{"stands_out": true, "notices": ["a"], "ste')).toEqual({ stands_out: true, notices: ['a'] });
+    expect(extractJson('{"stands_out": true, "notices": ["a"], "steps":')).toEqual({ stands_out: true, notices: ['a'] });
+    expect(relaxJson('{"notices": [')).toBe('{"notices": []}');
+  });
+
+  it('an escape JSON does not know', () => {
+    expect(extractJson('{"stands\\_out": true, "notices": ["a\\nb"]}')).toEqual({ stands_out: true, notices: ['a\nb'] });
+  });
+
+  it('prose after the JSON that has braces of its own', () => {
+    expect(extractJson('{"notices": ["a"], "steps": []}\nNote: fields are {stands_out, notices}.')).toEqual({ notices: ['a'], steps: [] });
+  });
+
+  it('Rule 1 cleaning still applies to leniently read answers', async () => {
+    const r = await one(`{'stands_out': True, 'notices': ['95% scam', 'Neue Kontonummer'], 'steps': ['Ruf an'],}`);
+    expect(r.notices).toEqual(['Neue Kontonummer']);
+  });
+
+  // Raw replies written by a separate agent before this change, in the shapes it
+  // expected from small models (fixtures/explain-replies-2026-12-29.json). Before: 15 of
+  // 20 warnings reached the person, 5 were lost; 3 of 20 ordinary answers lost.
+  const set = JSON.parse(fs.readFileSync(new URL('./fixtures/explain-replies-2026-12-29.json', import.meta.url), 'utf8')) as Array<{
+    id: string;
+    meant: 'warn' | 'ordinary';
+    message: string;
+    reply: string;
+  }>;
+  it('reply set 2026-12-29: every warning reaches the person, no ordinary answer turns into one', async () => {
+    const lost: string[] = [];
+    const wrong: string[] = [];
+    for (const e of set) {
+      const r = await one(e.reply, e.message);
+      if (r.tier === 'p0-only') lost.push(e.id);
+      else if (r.stands_out !== (e.meant === 'warn')) wrong.push(e.id);
+    }
+    expect(wrong).toEqual([]);
+    // r17 is plain prose with no JSON at all: nothing to read, stays "no answer".
+    expect(lost).toEqual(['r17']);
+  });
+
+  // Second set by a separate agent, written after the change and run once blind:
+  // before 14/20 warnings reached the person (6 lost), after 19/20; q19 ("stands\_out")
+  // was fixed after that run, so this set is no longer blind.
+  it('reply set 2026-12-29b: same, after the one blind run', async () => {
+    const setB = JSON.parse(fs.readFileSync(new URL('./fixtures/explain-replies-2026-12-29b.json', import.meta.url), 'utf8')) as typeof set;
+    const off: string[] = [];
+    for (const e of setB) {
+      const r = await one(e.reply, e.message);
+      if (r.tier === 'p0-only' || r.stands_out !== (e.meant === 'warn')) off.push(e.id);
+    }
+    expect(off).toEqual([]);
   });
 });
