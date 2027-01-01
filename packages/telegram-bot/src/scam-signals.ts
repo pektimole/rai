@@ -145,20 +145,37 @@ const BREACH_ASK = new RegExp(
 // schickt") plus a verb that moves money. A fresh set of 20 + 20 caught 5 and
 // alarmed on 6 before this (sets/safe-account-2026-12-30.yaml).
 const MOVE = String.raw`(\b(move[ds]?|moving|transfer\w*|send|park|put|shift)\b|[üu]berweis\w*|[üu]bertrag\w*|\bbring\w*|verschieb\w*|\bschieb\w*|transferier\w*|umzieh\w*|umbuch\w*)`;
-const ODD_ACCOUNT = String.raw`(\b(safe|secured?|protected|holding|temp|temporary|trust|safeguarding|evidence|protection|escrow)\b[^.!?]{0,25}\b(acct|account)\b|(sicherheits|schutz|treuhand|ausweich|ermittlungs|[üu]bergangs|anlegerschutz|beweis|verwahr|sicherungs)konto|\b(sicher|gesch[üu]tzt|gesichert)(e|en|es|er)?\b[^.!?]{0,20}konto\b|\bin sicherheit (zu )?bring)`;
+// Adjective and account belong together: "das Geld sicher auf mein Konto" is no "sicheres Konto".
+const ODD_ACCOUNT = String.raw`(\b(safe|secured?|protected|holding|safeguarding|evidence|protection) ((new|personal|client|trust|bank|investment|holding|evidence|savings) ){0,2}(acct|account)\b|(sicherheits|schutz|ausweich|ermittlungs|[üu]bergangs|beweis|sicherungs)konto|\b(sicher|gesch[üu]tzt|gesichert)(e|en|es|er|em) ([\wäöüß]+ )?[\wäöüß]*konto\b)`;
+// These exist in ordinary life too (notary, house purchase): they only count next to "your money, all of it".
+const MAYBE_ODD = String.raw`(\b(temp|temporary|trust|escrow) ((new|personal|client|bank|safeguarding|holding) ){0,2}(acct|account)\b|(treuhand|verwahr)konto)`;
 // An account someone else made or will send: "set up a new account for you", "das Konto, das er dir gleich schickt".
-const MADE_FOR_YOU = String.raw`((opened|set up|created) (a |an )?(new )?(account|acct) (for you|in your name)|(account|acct) (we|they|he|she) (have )?(opened|set up|created|gave|provide|will send)|konto\b[^.!?]{0,40}\b(eingerichtet|angelegt|er[öo]ffnet)|konto, (das|den) (er|sie|wir) (dir|ihnen) (gleich |dann )?(schick|geb|nenn|send))`;
-const ALL_MONEY = String.raw`((full|entire|whole) balance|\b(all|everything)\b|\byour (savings|funds|money|balance|holdings)|\b(ihr|dein)e?s? (gesamtes? )?(guthaben|erspartes|geld)|\balles\b|\bden erl[öo]s)`;
-const SAFE_ACCOUNT = new RegExp(`${MOVE}[^.!?]{0,80}${ODD_ACCOUNT}|${ODD_ACCOUNT}[^.!?]{0,60}${MOVE}`, 'i');
-const ODD_OR_MADE = new RegExp(`${ODD_ACCOUNT}|${MADE_FOR_YOU}`, 'i');
-const MOVE_ALL = new RegExp(`${MOVE}[^.!?]{0,40}${ALL_MONEY}|${ALL_MONEY}[^.!?]{0,40}${MOVE}`, 'i');
-// Someone comes to the door for cash, gold or valuables "for safekeeping".
-const CASH = /(\bwithdraw|abheben|\bheb\w*\b[^.!?]{0,40}\bab\b|bargeld\b[^.!?]{0,30}\bab\b|\bgold\b|barren|gold ?coins|goldm[üu]nzen|schmuck|jewel\w*|valuables|wertsachen)/i;
-const PICKUP = /(\b(courier|kurier|abholer|bote|officer|beamte?r?|kollege|colleague|mitarbeiter\w*|employee|driver|fahrer)\b[^.!?]{0,60}\b(collect\w*|pick\w*|abholen|holt|klingelt|come[s]?|kommt)\b|\b(collect\w*|abholen|holt)\b[^.!?]{0,40}\b(from your (home|house)|bei (ihnen|dir))\b)/i;
+const MADE_FOR_YOU = String.raw`((opened|set up|created) (a |an )?(new )?(account|acct) (for you|in your name)|(account|acct) (we|they|he|she) (have )?(opened|set up|created|gave|will send)|\bf[üu]r (sie|dich)\b[^.!?]{0,40}konto\b[^.!?]{0,20}\b(eingerichtet|angelegt|er[öo]ffnet)|konto\b[^.!?]{0,10}\b(f[üu]r (sie|dich)|(in|auf) (ihrem|deinem|ihren|deinen) namen)\b[^.!?]{0,20}\b(eingerichtet|angelegt|er[öo]ffnet)|konto, (das|den) (er|sie|wir) (dir|ihnen) (gleich |dann )?(schick|geb|nenn|send))`;
+const YOUR_MONEY = String.raw`((full|entire|whole) balance|\byour (\w+ )?(savings|funds|money|balance|holdings)|\b(ihr|dein)e?s? (gesamtes? )?(guthaben|erspartes|geld)|\bden erl[öo]s)`;
+const ALL_MONEY = String.raw`(${YOUR_MONEY}|\b(all|everything|alles|the balance)\b)`;
+const near = (x: string, y: string, n: number) => `${x}[^.!?]{0,${n}}${y}|${y}[^.!?]{0,${n}}${x}`;
+const SAFE_ACCOUNT = new RegExp(near(MOVE, ODD_ACCOUNT, 80), 'i');
+const ANY_ODD = new RegExp(`${ODD_ACCOUNT}|${MAYBE_ODD}|${MADE_FOR_YOU}`, 'i');
+const MAYBE = new RegExp(MAYBE_ODD, 'i');
+const MADE = new RegExp(MADE_FOR_YOU, 'i');
+const MOVE_ALL = new RegExp(near(MOVE, ALL_MONEY, 40), 'i');
+const MOVE_FUNDS = new RegExp(near(MOVE, String.raw`(${YOUR_MONEY}|\b(the balance|all (\w+ )?(funds|savings|money))\b)`, 40), 'i');
+const MOVE_YOURS = new RegExp(near(MOVE, YOUR_MONEY, 40), 'i');
+// Someone comes to the door for the cash or gold you were told to fetch.
+const CASH =
+  /(\bwithdraw (the|your|all|as much)\b|\bheb\w* (sie|dir|dein|ihr|das|alles)\b(?! (telefon|handy))([^.!?]|\.(?=\d)){0,60}\bab\b|\bhol\w*\b[^.!?]{0,30}\b(bargeld|geld|scheine|gold\w*)\b[^.!?]{0,40}\bab\b|\bbuy\b[^.!?]{0,20}\bgold\b|kauf\w*[^.!?]{0,40}(goldbarren|barren|goldm[üu]nzen)|(bargeld|gold\w*|schmuck|wertsachen|\bcash|jewell?e?ry|valuables)\b[^.!?]{0,40}(zur (sicheren )?verwahrung|for safe ?keeping))/i;
+const PICKUP =
+  /(\b(courier|kurier|abholer|bote|officer|beamte?r?|kollege|colleague|mitarbeiter\w*|employee|driver|fahrer)\b[^.!?]{0,60}\b(collect\w*|pick\w*|abholen|holt)\b[^.!?]{0,60}\b(from (you|your (home|house|door))|(bei|von) (ihnen|dir))\b|\b(kollege|beamter?|mitarbeiter\w*|kurier|bote)\b[^.!?]{0,60}\bnimmt\b[^.!?]{0,60}\bmit\b|(?<![a-zäöüß])(geben|gib|[üu]bergeben|[üu]bergib|hand|give)\b[^.!?]{0,60}\b(courier|kurier|abholer|boten?|officer|beamten|kollegen|colleague|mitarbeiter\w*|driver|fahrer)\b)/i;
 // A warning or a story ABOUT the trick is not the trick: "callers pretend to be the bank",
 // "Betrüger geben sich als ... aus", "that is always a scam", "sie hat aufgelegt".
+// "Someone claimed to be you" is the scammer's own story, not a warning.
 const ABOUT_THE_TRICK =
-  /(pretend\w* to be|claim\w* to be|posing as|geben sich\b[^.!?]{0,60}\baus\b|\bangeblich|\bbehaupte\w*|falsche[rn]? (polizist|bankmitarbeiter|beamt)\w*|\b(is|was|that's) (always |definitely )?(a )?(scam|fraud)\b|\b(ist|war) (immer |das )?betrug\b|betrugsmasche|\bmasche\b|no (genuine|real) (bank|police)|real banks never|keine echte (bank|beh[öo]rde)|\baufgelegt\b|\bhung up\b)/i;
+  /((pretend|claim)\w* to be (?!you\b)|\b(scammers|fraudsters|criminals) (say|tell|ask|call|claim)\b|\b(betr[üu]ger|kriminelle) (sagen|rufen|fordern|bitten)\b|posing as (?!you\b)|geben sich\b[^.!?]{0,60}\baus\b|\bangeblich|\bbehaupte\w*|falsche[rn]? (polizist|bankmitarbeiter|beamt)\w*|\b(is|was|that's) (always |definitely )?(a )?(scam|fraud)\b|\b(ist|war) (immer |das )?betrug\b|betrugsmasche|\bmasche\b|no (genuine|real) (bank|police)|real banks never|keine echte (bank|beh[öo]rde)|\baufgelegt\b|\bhung up\b)/i;
+// A scam tells YOU to do it. Such a sentence counts even when another sentence sounds like
+// a warning ("Yesterday's payment was fraud. Transfer your money to a safe account now.").
+const TELLS_YOU =
+  /((^|[,:;]\s*|\b(please|now|and|then|just|immediately|must|need(ed)? (you )?to|should|have to)\s+)(move|transfer|send|park|put|shift|withdraw|hand|give|buy)\b|(?<![a-zäöüß])([üu]berweisen|[üu]bertragen|bringen|verschieben|schieben|transferieren|heben|holen|geben|kaufen) sie\b|(^|[,:;]\s*|\b(bitte|und|jetzt|dann)\s+)([üu]berweis|[üu]bertrag|bring|verschieb|schieb|heb|hol|gib)e?\b|\b(sie|du) (m[üu]ssen|musst|sollten|solltest)\b)/i;
+const unquoted = (text: string) => text.replace(/["“„«»][^"“”„«»]*["”“«»]/g, ' ');
 // "We never ask for your TAN" is advice, not an ask: drop such sentences first.
 const NEGATED = /\b(never|do not|don't|will not|won't|no need|nie|niemals|nicht|kein(e|en)?)\b/i;
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/);
@@ -169,10 +186,18 @@ function afterBreachSignals(text: string): SignalKey[] {
   const out: SignalKey[] = [];
   if (BREACH_STORY.test(text)) out.push('breach_story');
   if (BREACH_ASK.test(asks)) out.push('breach_ask');
-  if (!ABOUT_THE_TRICK.test(text)) {
-    if (SAFE_ACCOUNT.test(asks) || (ODD_OR_MADE.test(asks) && kept.some((x) => MOVE_ALL.test(x)))) out.push('safe_account');
-    if (CASH.test(asks) && PICKUP.test(asks)) out.push('cash_pickup');
-  }
+  // In a text that sounds like a warning or a story, only sentences that tell the reader
+  // to do it count, never the sentence that carries the warning, never quoted words.
+  const told = ABOUT_THE_TRICK.test(text)
+    ? sentences(unquoted(text)).filter((x) => !NEGATED.test(x) && !ABOUT_THE_TRICK.test(x) && TELLS_YOU.test(x.trim()))
+    : kept;
+  const toldText = told.join(' ');
+  if (
+    told.some((x) => SAFE_ACCOUNT.test(x) || (MADE.test(x) && MOVE_ALL.test(x)) || (MAYBE.test(x) && MOVE_FUNDS.test(x))) ||
+    (ANY_ODD.test(asks) && told.some((x) => MOVE_YOURS.test(x)))
+  )
+    out.push('safe_account');
+  if (CASH.test(toldText) && PICKUP.test(told === kept ? asks : unquoted(asks))) out.push('cash_pickup');
   // The ask only means something next to the story.
   return ['breach_story', 'safe_account', 'cash_pickup'].some((k) => out.includes(k as SignalKey)) ? out : [];
 }
@@ -194,10 +219,13 @@ export function findSignals(text: string): SignalKey[] {
 // bank details denies a change. Any sentence that announces one keeps it.
 const BANK_TALK = /(bank ?(details|account)|account (details|number)|\biban\b|kontodaten|kontonummer|bankverbindung\w*|bankdaten|payment details|zahlungsdaten|sort code)/i;
 const NO_CHANGE =
-  /((have|has|did|will|do|does) not|haven't|hasn't|didn't|won't|don't|doesn't|never)\b[^.!?]{0,20}\b(chang|updat)|\b(nicht|nie|niemals|keine?n?)\b[^.!?]{0,30}(ge[äa]ndert|[äa]ndern|neuen? bankverbindung)|\b(remains?|stays?) the same|\bunchanged\b|unver[äa]ndert|bleib\w* gleich/i;
+  /((have|has|did|will|do|does) not|haven't|hasn't|didn't|won't|don't|doesn't|never)\b[^.!?,;]{0,20}\b(chang|updat)|\b(nicht|nie|niemals|keine?n?)\b[^.!?,;]{0,30}(ge[äa]ndert|[äa]ndern|neuen? bankverbindung)|\b(remains?|stays?) the same|\bunchanged\b|unver[äa]ndert|bleib\w* gleich/i;
+// What is left of the sentence must not announce a change after all: "our bank details
+// have changed, never use the old ones", "amounts stay the same, only the IBAN is new".
+const STILL_CHANGES = /(\bchang|\bupdat|\bnew\b|\bdifferent\b|ge[äa]ndert|\bneue?[nmrs]?\b|\bandere?)/i;
 function bankDetailsDenied(text: string): boolean {
   const about = sentences(text).filter((x) => BANK_TALK.test(x));
-  return about.length > 0 && about.every((x) => NO_CHANGE.test(x));
+  return about.length > 0 && about.every((x) => NO_CHANGE.test(x) && !STILL_CHANGES.test(x.replace(NO_CHANGE, ' ')));
 }
 
 // A bank alert that names a bank keeps the bank copy; a login lure for any other

@@ -13,6 +13,8 @@
  * or set a, committed before it was scored, scored once:
  *   main:  caught 2/12, false alarms 1/12 (k17 "Hallo Papa" + birthday cash, read as hi-mum)
  *   after: caught 3/12, false alarms 1/12
+ * 2027-01-01 rework (warning words no longer mute a direct ask, everyday transfers stay quiet):
+ * same counts on both sets. Set b was known by then, so it is no longer blind.
  * The wordings vary too much for rules: a case for the AI check (explain engine, OL-723).
  * Counts below are a floor and a ceiling: a later change may catch more and alarm less.
  */
