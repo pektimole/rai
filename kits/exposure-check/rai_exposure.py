@@ -33,7 +33,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 KNOWN_CVE_TABLE_DATE = "2026-12-10"
 
 # ---------------------------------------------------------------------------
@@ -116,6 +116,58 @@ WEB_PORTS = {80, 443}
 SYSTEM_PROCESSES = {"ControlCe": "AirPlay receiver (macOS)", "rapportd": "Handoff/Continuity (macOS)",
                     "sharingd": "AirDrop/Sharing (macOS)", "mDNSRespo": "Bonjour (macOS)",
                     "limactl": "Lima/Colima VM", "launchd": "macOS launchd"}
+# MCP tool servers and self-hosted agent servers, read from the process command line.
+# Stable names only (package and launcher names), no guessing from ports.
+MCP_SERVER_SCOPES = re.compile(r"@modelcontextprotocol/|@agent-infra/", re.I)
+MCP_SERVER_NAME = re.compile(
+    r"\bmcp[-_](?:server|proxy|http|gateway|remote)(?![a-z])"
+    r"|\b[\w.]+(?:-[\w.]+)*[-_]mcp(?:[-_]server)?\b"
+    r"|\bfastmcp\b|\bsupergateway\b",
+    re.I)
+# Programs that only start another program: the one they start is what listens.
+LAUNCHER = re.compile(r"^(?:node|nodejs|bun|bunx|deno|npx|npm|pnpm|yarn|tsx|ts-node|nodemon|python[\d.]*|pypy[\d.]*"
+                      r"|uv|uvx|pipx|uvicorn|gunicorn|hypercorn|java|dotnet|ruby|php|sudo|env|sh|bash)$", re.I)
+LAUNCHER_VERB = {"run", "exec", "x", "dlx", "tool"}
+VALUE_FLAGS = {"-r", "--require", "--import", "--loader", "--with", "--directory", "--project", "--python", "--env-file",
+               "-W", "-X", "--host", "--port", "-w", "--workers", "-b", "--bind", "-k", "--worker-class"}
+# Installed tools: only what follows says which program it is, the folder before it is just where it is used.
+INSTALLED_UNDER = re.compile(r"^.*/(?:node_modules|site-packages|dist-packages|[^/]*env/bin)/", re.I)
+SCRIPT_PATH = re.compile(r"/(?:(?! -| /).)*?\.(?:[cm]?[jt]s|py)(?=\s|$)")  # may contain spaces
+
+
+def started_program(args: str) -> str:
+    """The program a command line starts, without launchers, flags and later arguments."""
+    venv_project = ""
+    skip_value = False
+    for m in re.finditer(r"\S+", args):
+        tok = m.group()
+        if skip_value:
+            skip_value = False
+            continue
+        if tok.startswith("-"):
+            skip_value = tok in VALUE_FLAGS
+            continue
+        if tok in LAUNCHER_VERB or re.match(r"[A-Za-z_]\w*=", tok):
+            continue
+        if LAUNCHER.match(tok.rsplit("/", 1)[-1]):
+            venv = re.match(r"(.*/)[^/]*env/bin/", tok)
+            venv_project = venv.group(1) if venv else venv_project
+            continue
+        script = SCRIPT_PATH.match(args, m.start())
+        prog = script.group() if script else tok
+        if venv_project and prog.endswith(".py") and not prog.startswith("/"):
+            prog = venv_project + prog  # own script run with the project's own python
+        return INSTALLED_UNDER.sub("", prog)
+    return ""
+
+
+def is_mcp_server(args: str) -> bool:
+    # Only the started program counts: "vite --config /x/@modelcontextprotocol/y" is vite.
+    prog = started_program(args)
+    return bool(MCP_SERVER_SCOPES.search(prog) or MCP_SERVER_NAME.search(prog))
+
+
+AGENT_SERVER_ARGS = re.compile(r"\beve\s+start\b")  # Vercel eve, self-hosted (GHSA-jhmh-wq24-gp3p)
 
 
 def classify_addr(addr: str) -> str:
@@ -308,6 +360,16 @@ def listener_findings(listeners: list[Listener], do_probe: bool = True) -> list[
                                f"A simple file server ({args[:80] or 'directory listing'}) lets anyone who can reach it read the folder.",
                                f"Stop it, or restart it bound to this machine only: python3 -m http.server {l.port} --bind 127.0.0.1"))
             continue
+        tool_server = "MCP server" if is_mcp_server(args) else ("Agent server" if AGENT_SERVER_ARGS.search(args) else "")
+        if tool_server:
+            sev = "medium" if l.scope == "private" else "high"
+            out.append(Finding(sev, "listener", f"{tool_server} open to {reach} (port {l.port})",
+                               f"{args[:120]}. Anyone who reaches port {l.port} can use its tools (commands, files, "
+                               "workflows) with your rights. A version number does not prove the fix is in: "
+                               "some fixes were merged but never published.",
+                               "Start it without a port (stdio) or with --host 127.0.0.1. If it was reachable, "
+                               "rotate the keys this user could read."))
+            continue
         if l.http.get("ollama_models_open") is not None and l.scope != "private":
             out.append(Finding("high", "listener", f"Ollama API open to {reach}",
                                f"Anyone who reaches port {l.port} can use your {l.http['ollama_models_open']} models and pull new ones.",
@@ -369,7 +431,40 @@ MCP_CONFIGS = [
     "~/.codeium/windsurf/mcp_config.json",
     ".mcp.json",
 ]
-SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|PRIVATE)", re.I)
+SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)|PRIVATE|MNEMONIC"
+                             r"|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS|CODES?))", re.I)
+# Wallet secrets: whoever reads them can move the money. RANDOM_SEED, SEED_DATA stay out.
+# A WALLET name counts only when it ends in the secret itself: WALLET_KEY_ID, WALLET_SECRET_NAME do not.
+WALLET_KEY_NAME = re.compile(r"MNEMONIC|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS)|^KEYSTORE_?PASS"
+                             r"|WALLET(?:_[A-Z0-9]+)*?_(?:PRIVATE_?KEY|SECRET_?KEY|KEY|SECRET|PASS(?:WORD|WD|PHRASE)?|SEED)$",
+                             re.I)
+# Public keys and pass or payment wallets (Google, Apple, Samsung) hold no money: never a wallet secret.
+NOT_WALLET_NAME = re.compile(r"PUBLIC|(?:GOOGLE|APPLE|SAMSUNG)_?WALLET|WALLET_?CONNECT", re.I)
+# SEED alone is mostly a random seed (SEED=42): a secret only when the value is a seed phrase or a chain key.
+SEED_PHRASE_VALUE = re.compile(r"^(?:[a-z]+\s+){11,23}[a-z]+$")
+# Access to a wallet service, not to the wallet itself.
+SERVICE_KEY_NAME = re.compile(r"API_?(?:KEY|SECRET|TOKEN)|CLIENT_?SECRET|WEBHOOK", re.I)
+# Private keys, passphrases and keystores are mostly not wallets (GitHub app, SSH, GPG, Android):
+# they count only with a chain in the name, or a value in the format of a chain key.
+KEY_MATERIAL_NAME = re.compile(r"PRIVATE_?KEY|PASSPHRASE|KEYSTORE", re.I)
+CHAIN_NAME = re.compile(r"(?:^|_)(?:ETH|ETHEREUM|EVM|WEB3|METAMASK|SOL|SOLANA|PHANTOM|BTC|BITCOIN|BIP39|POLYGON|MATIC"
+                        r"|ARBITRUM|BSC|BNB|AVAX|AVALANCHE|TRON|TRX|XRP|SUI|APTOS|COSMOS|CARDANO)(?:_|$)", re.I)
+CHAIN_KEY_VALUE = re.compile(r"^(?:(?:0x)?[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{86,88})$")  # EVM hex, Solana base58
+# ${NAME}, ${env:NAME}, $env:NAME, $NAME. "$uperSecret1" is a password: bare references are upper case.
+ENV_REFERENCE = re.compile(r"^(?:\$\{.*\}.*|\$env:\w+|\$[A-Z_][A-Z0-9_]*)$", re.S)
+# Names that point to a secret or count tokens, but hold none: KEYSTORE_PATH, PRIVATE_KEY_FILE, MAX_TOKENS.
+NOT_A_SECRET_NAME = re.compile(r"(?:_(?:PATH|FILE|DIR)$|^(?:MAX|MIN)_?TOKENS?$|_TOKENS?_?(?:LIMIT|COUNT)$)", re.I)
+
+
+def is_wallet_secret(name: str, value: str) -> bool:
+    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).replace("-", "_")
+    if NOT_WALLET_NAME.search(name):
+        return False
+    if name.upper() == "SEED":
+        return bool(SEED_PHRASE_VALUE.match(value.strip()) or CHAIN_KEY_VALUE.match(value.strip()))
+    if WALLET_KEY_NAME.search(name) and not SERVICE_KEY_NAME.search(name):
+        return True
+    return bool(KEY_MATERIAL_NAME.search(name) and (CHAIN_NAME.search(name) or CHAIN_KEY_VALUE.match(value.strip())))
 
 
 def mcp_config_findings(paths=None) -> list[Finding]:
@@ -384,18 +479,25 @@ def mcp_config_findings(paths=None) -> list[Finding]:
             continue
         for name, cfg in servers.items():
             env = cfg.get("env") or {}
-            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and isinstance(v, str) and v and not v.startswith("${")]
+            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and not NOT_A_SECRET_NAME.search(k) and isinstance(v, str) and v and not ENV_REFERENCE.match(v)
+                       and (k.upper() != "SEED" or is_wallet_secret(k, v))]
             if secrets:
-                out.append(Finding("medium", "mcp config", f"MCP server '{name}' keeps secrets in plain config",
-                                   f"{path}: env {', '.join(secrets)} stored as literal values.",
-                                   "Move them to the OS keychain or a password manager and reference them; never put wallet keys here."))
+                wallet = [k for k in secrets if is_wallet_secret(k, env[k])]
+                detail = f"{path}: env {', '.join(secrets)} stored as literal values."
+                if wallet:
+                    detail += f" {', '.join(wallet)} looks like a wallet secret: anyone who reads this file, or a bad update of this server, can move the money."
+                out.append(Finding("high" if wallet else "medium", "mcp config", f"MCP server '{name}' keeps secrets in plain config",
+                                   detail,
+                                   "Move them to the OS keychain or a password manager and reference them; never put wallet keys here."
+                                   + (" For a seed phrase or wallet password: move the funds to a new wallet if this file was ever shared or synced." if wallet else "")))
             args = " ".join(str(a) for a in cfg.get("args", []))
             if cfg.get("command") in ("npx", "bunx", "uvx") and args:
                 pkg = next((a for a in cfg.get("args", []) if not str(a).startswith("-")), "")
-                if pkg and ("@latest" in pkg or not re.search(r".@\d", pkg)):
+                if pkg and ("@latest" in pkg or not re.search(r".@\d|==\d", pkg)):
                     out.append(Finding("low", "mcp config", f"MCP server '{name}' runs an unpinned package",
                                        f"{path}: '{pkg}' fetches whatever version is newest at start.",
-                                       "Pin an exact version you reviewed (package@1.2.3)."))
+                                       "Pin an exact version you reviewed (package==1.2.3 for uvx, package@1.2.3 for npx)."
+                                       if cfg.get("command") == "uvx" else "Pin an exact version you reviewed (package@1.2.3)."))
     return out
 
 

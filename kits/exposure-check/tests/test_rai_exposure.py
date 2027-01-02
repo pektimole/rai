@@ -178,5 +178,211 @@ class NoiseControl(unittest.TestCase):
             self.assertIn("world.env", json.dumps([f.__dict__ for f in fs if f.severity == "medium"]))
 
 
+SET = json.loads((Path(__file__).resolve().parent / "sets" / "fresh-2027-01-02.json").read_text())
+
+
+def _listener_findings(addr, port, args, process="node"):
+    l = rx.Listener(addr=addr, port=port, process=process, pid="1", scope=rx.classify_addr(addr))
+    orig_probe, orig_args = rx.probe, rx.process_args
+    rx.probe = lambda _l: _l.http
+    rx.process_args = lambda _pid: args
+    try:
+        return rx.listener_findings([l])
+    finally:
+        rx.probe, rx.process_args = orig_probe, orig_args
+
+
+def _tool_server(fs):
+    return [f for f in fs if f.title.startswith(("MCP server open", "Agent server open"))]
+
+
+def _env_findings(env, command="node", args=("x.js",)):
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d, "mcp.json")
+        p.write_text(json.dumps({"mcpServers": {"s": {"command": command, "args": list(args), "env": env}}}))
+        return rx.mcp_config_findings([str(p)])
+
+
+class ToolServers(unittest.TestCase):
+    """P-038: MCP and agent servers on every network are their own finding (UI-TARS, eve cards)."""
+
+    def test_mcp_server_with_port_on_all_interfaces_is_high(self):
+        for addr, port, args in [
+            ("*", 8089, "node /home/user/.npm/_npx/1/node_modules/@agent-infra/mcp-server-commands/dist/index.js --port 8089"),
+            ("::", 8090, "node mcp-server-filesystem --port 8090 /home/user"),
+            ("0.0.0.0", 8000, "python3 -m mcp_server_fetch --transport sse --port 8000"),
+        ]:
+            fs = _tool_server(_listener_findings(addr, port, args))
+            self.assertEqual([f.severity for f in fs], ["high"], args)
+            self.assertIn("127.0.0.1", fs[0].fix)
+
+    def test_public_ip_high_private_medium(self):
+        args = "node /opt/tools/notes-mcp-server/build/index.js --http --port 7001"
+        self.assertEqual(_tool_server(_listener_findings("204.168.133.21", 7001, args))[0].severity, "high")
+        self.assertEqual(_tool_server(_listener_findings("192.168.1.20", 7001, args))[0].severity, "medium")
+
+    def test_eve_start_is_agent_server(self):
+        fs = _tool_server(_listener_findings("*", 3000, "node /srv/app/node_modules/.bin/eve start"))
+        self.assertEqual(fs[0].title, "Agent server open to every network this machine is on (port 3000)")
+
+    def test_quiet_cases(self):
+        args = "node /home/user/.npm/_npx/1/node_modules/@agent-infra/mcp-server-commands/dist/index.js --port 8089"
+        self.assertEqual(_listener_findings("127.0.0.1", 8089, args), [])
+        for a in ["node server.js", "node /home/user/projects/steve/server.js", "python3 /opt/simcpack/bin/simcpack-web",
+                  "node /srv/event-relay/dist/index.js", "node node_modules/.bin/docusaurus start --host 0.0.0.0"]:
+            fs = _listener_findings("*", 3000, a)
+            self.assertEqual(_tool_server(fs), [], a)
+            self.assertEqual([f.severity for f in fs], ["low"], a)
+
+    def test_folder_name_alone_is_not_an_mcp_server(self):
+        for a in ["node /home/dev/projects/notes-mcp/node_modules/.bin/vite --host",
+                  "node /home/dev/projects/notes-mcp/node_modules/vite/bin/vite.js --host",
+                  "node /home/dev/notes-mcp/node_modules/.pnpm/next@15.0.0/node_modules/next/dist/bin/next dev",
+                  "node /usr/lib/node_modules/vite/bin/vite.js --config /home/dev/notes-mcp/vite.config.js --host",
+                  "/home/dev/notes-mcp/.venv/bin/python3 /home/dev/notes-mcp/.venv/bin/uvicorn app:app --host 0.0.0.0",
+                  "/home/dev/notes-mcp/.venv/bin/python3 -m jupyter lab --ip=0.0.0.0",
+                  "/usr/bin/code-server /home/dev/mcp-server-notes"]:
+            fs = _listener_findings("*", 5173, a)
+            self.assertEqual(_tool_server(fs), [], a)
+            self.assertEqual([f.severity for f in fs], ["low"], a)
+
+    def test_program_that_is_an_mcp_server_still_flags(self):
+        for a in ["node /home/dev/projects/shop/node_modules/.bin/notes-mcp --port 8000",
+                  "node /home/dev/notes-mcp/bin/server.js --port 8000",
+                  "node --require ./tracing.js /home/dev/notes-mcp/dist/index.js",
+                  "node /Users/dev/My Projects/notes-mcp/dist/index.js --port 8000",
+                  "node /home/dev/app/node_modules/.bin/tsx /home/dev/notes-mcp/src/server.ts",
+                  "/home/dev/notes-mcp/.venv/bin/python3 server.py --transport sse",
+                  "/home/dev/app/.venv/bin/python3 /home/dev/app/.venv/bin/uvicorn --host 0.0.0.0 notes_mcp.server:app",
+                  "/usr/local/bin/mcp-server-notes --port 8000",
+                  "npm exec @acme/notes-mcp@1.2.3 --port 8000"]:
+            self.assertEqual([f.severity for f in _tool_server(_listener_findings("*", 8000, a))], ["high"], a)
+
+    def test_scope_in_a_later_argument_is_not_an_mcp_server(self):
+        # Merge-Call note 2027-01-02 (first line) + two of our own: only the started program counts.
+        for a in ["vite --config /x/@modelcontextprotocol/y",
+                  "node /usr/lib/node_modules/webpack/bin/webpack.js serve --config /home/dev/@agent-infra/web.config.js --host 0.0.0.0",
+                  "python3 -m http_relay --plugins /opt/@modelcontextprotocol/plugins --host 0.0.0.0"]:
+            self.assertEqual(_tool_server(_listener_findings("*", 5173, a)), [], a)
+
+    def test_scoped_program_still_flags(self):
+        for a in ["npx -y @modelcontextprotocol/server-everything streamableHttp --port 3001",
+                  "node /home/dev/.npm/_npx/9/node_modules/@modelcontextprotocol/server-memory/dist/index.js --port 3001"]:
+            self.assertEqual([f.severity for f in _tool_server(_listener_findings("*", 3001, a))], ["high"], a)
+
+    def test_fresh_set_floor(self):
+        caught = false = 0
+        for it in SET["listeners"]:
+            hit = bool(_tool_server(_listener_findings(it["addr"], it["port"], it["args"], it["process"])))
+            if it["expect"] == "flag":
+                caught += hit
+            else:
+                false += hit
+        # 2027-01-02: 12/14 caught (l07, l13 = invented agent frameworks, no stable name), 0/14 false
+        self.assertGreaterEqual(caught, 12)
+        self.assertEqual(false, 0)
+
+
+class WalletSecrets(unittest.TestCase):
+    """P-038: wallet secret names in MCP env (IronWallet card)."""
+
+    def test_passphrase_and_mnemonic_are_high(self):
+        for env in [{"IW_WALLET_PASSPHRASE": "fake-pass"}, {"IW_MNEMONIC": "abandon ability able"},
+                    {"IW_SEED_PHRASE": "zoo zoo zoo"}, {"RECOVERY_PHRASE": "able about above"}]:
+            fs = [f for f in _env_findings(env) if "secrets" in f.title]
+            self.assertEqual([f.severity for f in fs], ["high"], env)
+            self.assertIn("move the funds", fs[0].fix)
+            self.assertNotIn(list(env.values())[0], json.dumps([f.__dict__ for f in fs]))
+
+    def test_ordinary_secret_stays_medium(self):
+        fs = [f for f in _env_findings({"IW_RELAY_API_KEY": "rk_fake_000"}) if "secrets" in f.title]
+        self.assertEqual([f.severity for f in fs], ["medium"])
+
+    def test_ordinary_keys_are_not_wallet_secrets(self):
+        pem = "-----BEGIN RSA PRIVATE KEY-----\nfake\n-----END RSA PRIVATE KEY-----"
+        for env in [{"GITHUB_APP_PRIVATE_KEY": pem}, {"PRIVATE_KEY": pem}, {"SSH_PASSPHRASE": "fake-pass"},
+                    {"GPG_PASSPHRASE": "fake-pass"}, {"RECOVERY_CODES": "1111-2222 3333-4444"},
+                    {"WALLETCONNECT_API_KEY": "wc_fake"}, {"WALLET_CONNECT_SECRET": "wc_fake"},
+                    {"WALLET_API_KEY": "wk_fake"}, {"ANDROID_KEYSTORE_PASSWORD": "fake-pass"}]:
+            fs = _env_findings(env)
+            self.assertEqual([f.severity for f in fs], ["medium"], env)
+            self.assertNotIn("wallet secret", fs[0].detail)
+            self.assertNotIn("move the funds", fs[0].fix)
+
+    def test_wallet_keys_stay_high(self):
+        for env in [{"ETH_PRIVATE_KEY": "fake"}, {"DEPLOYER_PRIVATE_KEY": "0x" + "ab" * 32}, {"PRIVATE_KEY": "ab" * 32},
+                    {"WALLET_PRIVATE_KEY": "fake"}, {"walletPassphrase": "fake"}, {"SOLANA_KEYSTORE_PASSWORD": "fake"},
+                    {"BIP39_PASSPHRASE": "fake"}, {"AGENT_WALLET_KEY": "fake"}]:
+            self.assertEqual([f.severity for f in _env_findings(env)], ["high"], env)
+
+    def test_random_seed_is_not_a_wallet(self):
+        # Merge-Call note 2027-01-02: SEED=42 is quiet on main. Two of our own: other plain seeds.
+        for v in ["42", "1234567", "2027-01-02"]:
+            self.assertEqual(_env_findings({"SEED": v}), [], v)
+
+    def test_seed_with_a_seed_phrase_stays_high(self):
+        for v in ["legal winner thank year wave sausage worth useful legal winner thank yellow",
+                  "0x" + "cd" * 32]:
+            fs = _env_findings({"SEED": v})
+            self.assertEqual([f.severity for f in fs], ["high"], v)
+            self.assertNotIn(v, json.dumps([f.__dict__ for f in fs]))
+
+    def test_public_keys_and_key_names_are_not_wallet_secrets(self):
+        # Merge-Call note 2027-01-02 (first five) + two of our own (last two). Same as main: medium, never high.
+        for env in [{"WALLET_PUBLIC_KEY": "0x04ab"}, {"WALLET_KEY_ID": "k-1"}, {"WALLET_SECRET_NAME": "prod/wallet"},
+                    {"GOOGLE_WALLET_ISSUER_KEY": "gwk_fake"}, {"SOL_WALLET_PUBLIC_KEY": "Fake1111"},
+                    {"APPLE_WALLET_PASS_CERT_PASSWORD": "fake-pass"}, {"WALLET_PUBKEY": "0x04cd"}]:
+            fs = _env_findings(env)
+            self.assertEqual([f.severity for f in fs], ["medium"], env)
+            self.assertNotIn("move the funds", fs[0].fix)
+
+    def test_wallet_name_ending_in_the_secret_stays_high(self):
+        for env in [{"TREASURY_WALLET_SECRET_KEY": "fake"}, {"HOT_WALLET_PASSWORD": "fake"}]:
+            self.assertEqual([f.severity for f in _env_findings(env)], ["high"], env)
+
+    def test_only_the_wallet_secret_is_named_as_one(self):
+        fs = _env_findings({"GITHUB_APP_PRIVATE_KEY": "fake", "MNEMONIC": "zoo zoo zoo"})
+        self.assertEqual([f.severity for f in fs], ["high"])
+        self.assertIn(" MNEMONIC looks like a wallet secret", fs[0].detail)
+
+    def test_password_starting_with_dollar_is_a_secret(self):
+        for v in ["$uperSecret1", "$ecret", "$UPER-Secret!", "$A1b2$C3", "$2b$10$fakefakefake", "${unclosed"]:
+            fs = _env_findings({"DB_PASSWORD": v})
+            self.assertEqual([f.severity for f in fs], ["medium"], v)
+            self.assertNotIn(v, json.dumps([f.__dict__ for f in fs]))
+
+    def test_references_stay_quiet(self):
+        for v in ["$DB_PASSWORD", "$PASS2", "${DB_PASSWORD}", "${env:DB_PASSWORD}", "${input:db-password}", "$env:DB_PASSWORD"]:
+            self.assertEqual(_env_findings({"DB_PASSWORD": v}), [], v)
+
+    def test_not_secrets(self):
+        for env in [{"IW_NETWORK": "mainnet"}, {"WALLET_SEED_FILE": "${SEED_PATH}"}, {"MNEMONIC": "$MNEMONIC"},
+                    {"RANDOM_SEED": "42"}, {"SEED_DATA": "./seed.json"}, {"KEYSTORE_PATH": "/home/user/.keystore"},
+                    {"MAX_TOKENS": "4096"}, {"PRIVATE_KEY_FILE": "/home/user/key.json"}]:
+            self.assertEqual(_env_findings(env), [], env)
+
+    def test_fresh_set_floor(self):
+        caught = false = high = 0
+        for it in SET["mcp_env"]:
+            fs = [f for f in _env_findings({it["name"]: it["value"]}) if "secrets" in f.title]
+            if it["expect"] == "flag":
+                caught += bool(fs)
+                high += bool(fs) and it["wallet"] and fs[0].severity == "high"
+            else:
+                false += bool(fs)
+        # 2027-01-02: 14/14 caught, wallet ones high 10/11 (SOLANA_SECRET medium), 0/14 false
+        self.assertEqual(caught, 14)
+        self.assertGreaterEqual(high, 10)
+        self.assertEqual(false, 0)
+
+
+class UvxPins(unittest.TestCase):
+    def test_uvx_double_equals_is_pinned(self):
+        self.assertEqual(_env_findings({}, command="uvx", args=["mcp-server-fetch==2025.4.7"]), [])
+        fs = _env_findings({}, command="uvx", args=["mcp-server-fetch"])
+        self.assertEqual([f.severity for f in fs], ["low"])
+        self.assertIn("package==1.2.3", fs[0].fix)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,9 +20,10 @@ Exit code 1 if anything is rated HIGH.
 | Open without login | `GET /` answers 200 on an exposed port |
 | Shared folders | `python3 -m http.server` serving a folder to the Wi-Fi |
 | Ollama | Model API reachable from other machines |
+| MCP and agent servers | An MCP tool server or a self-hosted agent server (e.g. `eve start`) on every network: anyone who reaches it can use its tools. Rated high, because a version number does not prove the fix is in |
 | Outdated apps | n8n versions with known 2026 security fixes (small, dated table) |
 | Docker | Ports published on all interfaces (on Linux they bypass ufw) |
-| MCP configs | Secrets stored as literal values, unpinned `npx` packages |
+| MCP configs | Secrets stored as literal values (wallet seed phrases, mnemonics and passphrases rated high), unpinned `npx` / `uvx` packages |
 | Files | Tokens in URLs, API keys, plain-HTTP links to public IPs (values masked) |
 | Agent files | AGENTS.md, CLAUDE.md, .cursorrules that agents follow automatically |
 
