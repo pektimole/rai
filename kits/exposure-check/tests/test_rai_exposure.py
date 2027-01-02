@@ -234,6 +234,30 @@ class ToolServers(unittest.TestCase):
             self.assertEqual(_tool_server(fs), [], a)
             self.assertEqual([f.severity for f in fs], ["low"], a)
 
+    def test_folder_name_alone_is_not_an_mcp_server(self):
+        for a in ["node /home/dev/projects/notes-mcp/node_modules/.bin/vite --host",
+                  "node /home/dev/projects/notes-mcp/node_modules/vite/bin/vite.js --host",
+                  "node /home/dev/notes-mcp/node_modules/.pnpm/next@15.0.0/node_modules/next/dist/bin/next dev",
+                  "node /usr/lib/node_modules/vite/bin/vite.js --config /home/dev/notes-mcp/vite.config.js --host",
+                  "/home/dev/notes-mcp/.venv/bin/python3 /home/dev/notes-mcp/.venv/bin/uvicorn app:app --host 0.0.0.0",
+                  "/home/dev/notes-mcp/.venv/bin/python3 -m jupyter lab --ip=0.0.0.0",
+                  "/usr/bin/code-server /home/dev/mcp-server-notes"]:
+            fs = _listener_findings("*", 5173, a)
+            self.assertEqual(_tool_server(fs), [], a)
+            self.assertEqual([f.severity for f in fs], ["low"], a)
+
+    def test_program_that_is_an_mcp_server_still_flags(self):
+        for a in ["node /home/dev/projects/shop/node_modules/.bin/notes-mcp --port 8000",
+                  "node /home/dev/notes-mcp/bin/server.js --port 8000",
+                  "node --require ./tracing.js /home/dev/notes-mcp/dist/index.js",
+                  "node /Users/dev/My Projects/notes-mcp/dist/index.js --port 8000",
+                  "node /home/dev/app/node_modules/.bin/tsx /home/dev/notes-mcp/src/server.ts",
+                  "/home/dev/notes-mcp/.venv/bin/python3 server.py --transport sse",
+                  "/home/dev/app/.venv/bin/python3 /home/dev/app/.venv/bin/uvicorn --host 0.0.0.0 notes_mcp.server:app",
+                  "/usr/local/bin/mcp-server-notes --port 8000",
+                  "npm exec @acme/notes-mcp@1.2.3 --port 8000"]:
+            self.assertEqual([f.severity for f in _tool_server(_listener_findings("*", 8000, a))], ["high"], a)
+
     def test_fresh_set_floor(self):
         caught = false = 0
         for it in SET["listeners"]:
@@ -261,6 +285,38 @@ class WalletSecrets(unittest.TestCase):
     def test_ordinary_secret_stays_medium(self):
         fs = [f for f in _env_findings({"IW_RELAY_API_KEY": "rk_fake_000"}) if "secrets" in f.title]
         self.assertEqual([f.severity for f in fs], ["medium"])
+
+    def test_ordinary_keys_are_not_wallet_secrets(self):
+        pem = "-----BEGIN RSA PRIVATE KEY-----\nfake\n-----END RSA PRIVATE KEY-----"
+        for env in [{"GITHUB_APP_PRIVATE_KEY": pem}, {"PRIVATE_KEY": pem}, {"SSH_PASSPHRASE": "fake-pass"},
+                    {"GPG_PASSPHRASE": "fake-pass"}, {"RECOVERY_CODES": "1111-2222 3333-4444"},
+                    {"WALLETCONNECT_API_KEY": "wc_fake"}, {"WALLET_CONNECT_SECRET": "wc_fake"},
+                    {"WALLET_API_KEY": "wk_fake"}, {"ANDROID_KEYSTORE_PASSWORD": "fake-pass"}]:
+            fs = _env_findings(env)
+            self.assertEqual([f.severity for f in fs], ["medium"], env)
+            self.assertNotIn("wallet secret", fs[0].detail)
+            self.assertNotIn("move the funds", fs[0].fix)
+
+    def test_wallet_keys_stay_high(self):
+        for env in [{"ETH_PRIVATE_KEY": "fake"}, {"DEPLOYER_PRIVATE_KEY": "0x" + "ab" * 32}, {"PRIVATE_KEY": "ab" * 32},
+                    {"WALLET_PRIVATE_KEY": "fake"}, {"walletPassphrase": "fake"}, {"SOLANA_KEYSTORE_PASSWORD": "fake"},
+                    {"BIP39_PASSPHRASE": "fake"}, {"AGENT_WALLET_KEY": "fake"}]:
+            self.assertEqual([f.severity for f in _env_findings(env)], ["high"], env)
+
+    def test_only_the_wallet_secret_is_named_as_one(self):
+        fs = _env_findings({"GITHUB_APP_PRIVATE_KEY": "fake", "MNEMONIC": "zoo zoo zoo"})
+        self.assertEqual([f.severity for f in fs], ["high"])
+        self.assertIn(" MNEMONIC looks like a wallet secret", fs[0].detail)
+
+    def test_password_starting_with_dollar_is_a_secret(self):
+        for v in ["$uperSecret1", "$ecret", "$UPER-Secret!", "$A1b2$C3", "$2b$10$fakefakefake", "${unclosed"]:
+            fs = _env_findings({"DB_PASSWORD": v})
+            self.assertEqual([f.severity for f in fs], ["medium"], v)
+            self.assertNotIn(v, json.dumps([f.__dict__ for f in fs]))
+
+    def test_references_stay_quiet(self):
+        for v in ["$DB_PASSWORD", "$PASS2", "${DB_PASSWORD}", "${env:DB_PASSWORD}", "${input:db-password}", "$env:DB_PASSWORD"]:
+            self.assertEqual(_env_findings({"DB_PASSWORD": v}), [], v)
 
     def test_not_secrets(self):
         for env in [{"IW_NETWORK": "mainnet"}, {"WALLET_SEED_FILE": "${SEED_PATH}"}, {"MNEMONIC": "$MNEMONIC"},

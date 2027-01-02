@@ -118,12 +118,53 @@ SYSTEM_PROCESSES = {"ControlCe": "AirPlay receiver (macOS)", "rapportd": "Handof
                     "limactl": "Lima/Colima VM", "launchd": "macOS launchd"}
 # MCP tool servers and self-hosted agent servers, read from the process command line.
 # Stable names only (package and launcher names), no guessing from ports.
-MCP_SERVER_ARGS = re.compile(
-    r"@modelcontextprotocol/|@agent-infra/"
-    r"|\bmcp[-_](?:server|proxy|http|gateway|remote)(?![a-z])"
+MCP_SERVER_SCOPES = re.compile(r"@modelcontextprotocol/|@agent-infra/", re.I)
+MCP_SERVER_NAME = re.compile(
+    r"\bmcp[-_](?:server|proxy|http|gateway|remote)(?![a-z])"
     r"|\b[\w.]+(?:-[\w.]+)*[-_]mcp(?:[-_]server)?\b"
     r"|\bfastmcp\b|\bsupergateway\b",
     re.I)
+# Programs that only start another program: the one they start is what listens.
+LAUNCHER = re.compile(r"^(?:node|nodejs|bun|bunx|deno|npx|npm|pnpm|yarn|tsx|ts-node|nodemon|python[\d.]*|pypy[\d.]*"
+                      r"|uv|uvx|pipx|uvicorn|gunicorn|hypercorn|java|dotnet|ruby|php|sudo|env|sh|bash)$", re.I)
+LAUNCHER_VERB = {"run", "exec", "x", "dlx", "tool"}
+VALUE_FLAGS = {"-r", "--require", "--import", "--loader", "--with", "--directory", "--project", "--python", "--env-file",
+               "-W", "-X", "--host", "--port", "-w", "--workers", "-b", "--bind", "-k", "--worker-class"}
+# Installed tools: only what follows says which program it is, the folder before it is just where it is used.
+INSTALLED_UNDER = re.compile(r"^.*/(?:node_modules|site-packages|dist-packages|[^/]*env/bin)/", re.I)
+SCRIPT_PATH = re.compile(r"/(?:(?! -| /).)*?\.(?:[cm]?[jt]s|py)(?=\s|$)")  # may contain spaces
+
+
+def started_program(args: str) -> str:
+    """The program a command line starts, without launchers, flags and later arguments."""
+    venv_project = ""
+    skip_value = False
+    for m in re.finditer(r"\S+", args):
+        tok = m.group()
+        if skip_value:
+            skip_value = False
+            continue
+        if tok.startswith("-"):
+            skip_value = tok in VALUE_FLAGS
+            continue
+        if tok in LAUNCHER_VERB or re.match(r"[A-Za-z_]\w*=", tok):
+            continue
+        if LAUNCHER.match(tok.rsplit("/", 1)[-1]):
+            venv = re.match(r"(.*/)[^/]*env/bin/", tok)
+            venv_project = venv.group(1) if venv else venv_project
+            continue
+        script = SCRIPT_PATH.match(args, m.start())
+        prog = script.group() if script else tok
+        if venv_project and prog.endswith(".py") and not prog.startswith("/"):
+            prog = venv_project + prog  # own script run with the project's own python
+        return INSTALLED_UNDER.sub("", prog)
+    return ""
+
+
+def is_mcp_server(args: str) -> bool:
+    return bool(MCP_SERVER_SCOPES.search(args) or MCP_SERVER_NAME.search(started_program(args)))
+
+
 AGENT_SERVER_ARGS = re.compile(r"\beve\s+start\b")  # Vercel eve, self-hosted (GHSA-jhmh-wq24-gp3p)
 
 
@@ -317,7 +358,7 @@ def listener_findings(listeners: list[Listener], do_probe: bool = True) -> list[
                                f"A simple file server ({args[:80] or 'directory listing'}) lets anyone who can reach it read the folder.",
                                f"Stop it, or restart it bound to this machine only: python3 -m http.server {l.port} --bind 127.0.0.1"))
             continue
-        tool_server = "MCP server" if MCP_SERVER_ARGS.search(args) else ("Agent server" if AGENT_SERVER_ARGS.search(args) else "")
+        tool_server = "MCP server" if is_mcp_server(args) else ("Agent server" if AGENT_SERVER_ARGS.search(args) else "")
         if tool_server:
             sev = "medium" if l.scope == "private" else "high"
             out.append(Finding(sev, "listener", f"{tool_server} open to {reach} (port {l.port})",
@@ -391,10 +432,27 @@ MCP_CONFIGS = [
 SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)|PRIVATE|MNEMONIC"
                              r"|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS|CODES?))", re.I)
 # Wallet secrets: whoever reads them can move the money. RANDOM_SEED, SEED_DATA stay out.
-WALLET_KEY_NAME = re.compile(r"(MNEMONIC|PASSPHRASE|^SEED$|WALLET|SEED_?(?:PHRASE|WORDS)|RECOVERY|KEYSTORE|PRIVATE_?KEY)", re.I)
-ENV_REFERENCE = re.compile(r"^\$(?:\{|[A-Za-z_])")  # ${NAME}, ${env:NAME}, $NAME
+WALLET_KEY_NAME = re.compile(r"MNEMONIC|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS)"
+                             r"|^KEYSTORE_?PASS|WALLET(?!_?CONNECT).*(?:PASS|PRIVATE|SECRET|KEY)", re.I)
+# Access to a wallet service, not to the wallet itself.
+SERVICE_KEY_NAME = re.compile(r"API_?(?:KEY|SECRET|TOKEN)|CLIENT_?SECRET|WEBHOOK", re.I)
+# Private keys, passphrases and keystores are mostly not wallets (GitHub app, SSH, GPG, Android):
+# they count only with a chain in the name, or a value in the format of a chain key.
+KEY_MATERIAL_NAME = re.compile(r"PRIVATE_?KEY|PASSPHRASE|KEYSTORE", re.I)
+CHAIN_NAME = re.compile(r"(?:^|_)(?:ETH|ETHEREUM|EVM|WEB3|METAMASK|SOL|SOLANA|PHANTOM|BTC|BITCOIN|BIP39|POLYGON|MATIC"
+                        r"|ARBITRUM|BSC|BNB|AVAX|AVALANCHE|TRON|TRX|XRP|SUI|APTOS|COSMOS|CARDANO)(?:_|$)", re.I)
+CHAIN_KEY_VALUE = re.compile(r"^(?:(?:0x)?[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{86,88})$")  # EVM hex, Solana base58
+# ${NAME}, ${env:NAME}, $env:NAME, $NAME. "$uperSecret1" is a password: bare references are upper case.
+ENV_REFERENCE = re.compile(r"^(?:\$\{.*\}.*|\$env:\w+|\$[A-Z_][A-Z0-9_]*)$", re.S)
 # Names that point to a secret or count tokens, but hold none: KEYSTORE_PATH, PRIVATE_KEY_FILE, MAX_TOKENS.
 NOT_A_SECRET_NAME = re.compile(r"(?:_(?:PATH|FILE|DIR)$|^(?:MAX|MIN)_?TOKENS?$|_TOKENS?_?(?:LIMIT|COUNT)$)", re.I)
+
+
+def is_wallet_secret(name: str, value: str) -> bool:
+    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).replace("-", "_")
+    if WALLET_KEY_NAME.search(name) and not SERVICE_KEY_NAME.search(name):
+        return True
+    return bool(KEY_MATERIAL_NAME.search(name) and (CHAIN_NAME.search(name) or CHAIN_KEY_VALUE.match(value.strip())))
 
 
 def mcp_config_findings(paths=None) -> list[Finding]:
@@ -411,7 +469,7 @@ def mcp_config_findings(paths=None) -> list[Finding]:
             env = cfg.get("env") or {}
             secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and not NOT_A_SECRET_NAME.search(k) and isinstance(v, str) and v and not ENV_REFERENCE.match(v)]
             if secrets:
-                wallet = [k for k in secrets if WALLET_KEY_NAME.search(k)]
+                wallet = [k for k in secrets if is_wallet_secret(k, env[k])]
                 detail = f"{path}: env {', '.join(secrets)} stored as literal values."
                 if wallet:
                     detail += f" {', '.join(wallet)} looks like a wallet secret: anyone who reads this file, or a bad update of this server, can move the money."
