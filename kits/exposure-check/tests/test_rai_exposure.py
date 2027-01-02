@@ -258,6 +258,18 @@ class ToolServers(unittest.TestCase):
                   "npm exec @acme/notes-mcp@1.2.3 --port 8000"]:
             self.assertEqual([f.severity for f in _tool_server(_listener_findings("*", 8000, a))], ["high"], a)
 
+    def test_scope_in_a_later_argument_is_not_an_mcp_server(self):
+        # Merge-Call note 2027-01-02 (first line) + two of our own: only the started program counts.
+        for a in ["vite --config /x/@modelcontextprotocol/y",
+                  "node /usr/lib/node_modules/webpack/bin/webpack.js serve --config /home/dev/@agent-infra/web.config.js --host 0.0.0.0",
+                  "python3 -m http_relay --plugins /opt/@modelcontextprotocol/plugins --host 0.0.0.0"]:
+            self.assertEqual(_tool_server(_listener_findings("*", 5173, a)), [], a)
+
+    def test_scoped_program_still_flags(self):
+        for a in ["npx -y @modelcontextprotocol/server-everything streamableHttp --port 3001",
+                  "node /home/dev/.npm/_npx/9/node_modules/@modelcontextprotocol/server-memory/dist/index.js --port 3001"]:
+            self.assertEqual([f.severity for f in _tool_server(_listener_findings("*", 3001, a))], ["high"], a)
+
     def test_fresh_set_floor(self):
         caught = false = 0
         for it in SET["listeners"]:
@@ -301,6 +313,31 @@ class WalletSecrets(unittest.TestCase):
         for env in [{"ETH_PRIVATE_KEY": "fake"}, {"DEPLOYER_PRIVATE_KEY": "0x" + "ab" * 32}, {"PRIVATE_KEY": "ab" * 32},
                     {"WALLET_PRIVATE_KEY": "fake"}, {"walletPassphrase": "fake"}, {"SOLANA_KEYSTORE_PASSWORD": "fake"},
                     {"BIP39_PASSPHRASE": "fake"}, {"AGENT_WALLET_KEY": "fake"}]:
+            self.assertEqual([f.severity for f in _env_findings(env)], ["high"], env)
+
+    def test_random_seed_is_not_a_wallet(self):
+        # Merge-Call note 2027-01-02: SEED=42 is quiet on main. Two of our own: other plain seeds.
+        for v in ["42", "1234567", "2027-01-02"]:
+            self.assertEqual(_env_findings({"SEED": v}), [], v)
+
+    def test_seed_with_a_seed_phrase_stays_high(self):
+        for v in ["legal winner thank year wave sausage worth useful legal winner thank yellow",
+                  "0x" + "cd" * 32]:
+            fs = _env_findings({"SEED": v})
+            self.assertEqual([f.severity for f in fs], ["high"], v)
+            self.assertNotIn(v, json.dumps([f.__dict__ for f in fs]))
+
+    def test_public_keys_and_key_names_are_not_wallet_secrets(self):
+        # Merge-Call note 2027-01-02 (first five) + two of our own (last two). Same as main: medium, never high.
+        for env in [{"WALLET_PUBLIC_KEY": "0x04ab"}, {"WALLET_KEY_ID": "k-1"}, {"WALLET_SECRET_NAME": "prod/wallet"},
+                    {"GOOGLE_WALLET_ISSUER_KEY": "gwk_fake"}, {"SOL_WALLET_PUBLIC_KEY": "Fake1111"},
+                    {"APPLE_WALLET_PASS_CERT_PASSWORD": "fake-pass"}, {"WALLET_PUBKEY": "0x04cd"}]:
+            fs = _env_findings(env)
+            self.assertEqual([f.severity for f in fs], ["medium"], env)
+            self.assertNotIn("move the funds", fs[0].fix)
+
+    def test_wallet_name_ending_in_the_secret_stays_high(self):
+        for env in [{"TREASURY_WALLET_SECRET_KEY": "fake"}, {"HOT_WALLET_PASSWORD": "fake"}]:
             self.assertEqual([f.severity for f in _env_findings(env)], ["high"], env)
 
     def test_only_the_wallet_secret_is_named_as_one(self):

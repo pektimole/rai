@@ -162,7 +162,9 @@ def started_program(args: str) -> str:
 
 
 def is_mcp_server(args: str) -> bool:
-    return bool(MCP_SERVER_SCOPES.search(args) or MCP_SERVER_NAME.search(started_program(args)))
+    # Only the started program counts: "vite --config /x/@modelcontextprotocol/y" is vite.
+    prog = started_program(args)
+    return bool(MCP_SERVER_SCOPES.search(prog) or MCP_SERVER_NAME.search(prog))
 
 
 AGENT_SERVER_ARGS = re.compile(r"\beve\s+start\b")  # Vercel eve, self-hosted (GHSA-jhmh-wq24-gp3p)
@@ -432,8 +434,14 @@ MCP_CONFIGS = [
 SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)|PRIVATE|MNEMONIC"
                              r"|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS|CODES?))", re.I)
 # Wallet secrets: whoever reads them can move the money. RANDOM_SEED, SEED_DATA stay out.
-WALLET_KEY_NAME = re.compile(r"MNEMONIC|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS)"
-                             r"|^KEYSTORE_?PASS|WALLET(?!_?CONNECT).*(?:PASS|PRIVATE|SECRET|KEY)", re.I)
+# A WALLET name counts only when it ends in the secret itself: WALLET_KEY_ID, WALLET_SECRET_NAME do not.
+WALLET_KEY_NAME = re.compile(r"MNEMONIC|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS)|^KEYSTORE_?PASS"
+                             r"|WALLET(?:_[A-Z0-9]+)*?_(?:PRIVATE_?KEY|SECRET_?KEY|KEY|SECRET|PASS(?:WORD|WD|PHRASE)?|SEED)$",
+                             re.I)
+# Public keys and pass or payment wallets (Google, Apple, Samsung) hold no money: never a wallet secret.
+NOT_WALLET_NAME = re.compile(r"PUBLIC|(?:GOOGLE|APPLE|SAMSUNG)_?WALLET|WALLET_?CONNECT", re.I)
+# SEED alone is mostly a random seed (SEED=42): a secret only when the value is a seed phrase or a chain key.
+SEED_PHRASE_VALUE = re.compile(r"^(?:[a-z]+\s+){11,23}[a-z]+$")
 # Access to a wallet service, not to the wallet itself.
 SERVICE_KEY_NAME = re.compile(r"API_?(?:KEY|SECRET|TOKEN)|CLIENT_?SECRET|WEBHOOK", re.I)
 # Private keys, passphrases and keystores are mostly not wallets (GitHub app, SSH, GPG, Android):
@@ -450,6 +458,10 @@ NOT_A_SECRET_NAME = re.compile(r"(?:_(?:PATH|FILE|DIR)$|^(?:MAX|MIN)_?TOKENS?$|_
 
 def is_wallet_secret(name: str, value: str) -> bool:
     name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).replace("-", "_")
+    if NOT_WALLET_NAME.search(name):
+        return False
+    if name.upper() == "SEED":
+        return bool(SEED_PHRASE_VALUE.match(value.strip()) or CHAIN_KEY_VALUE.match(value.strip()))
     if WALLET_KEY_NAME.search(name) and not SERVICE_KEY_NAME.search(name):
         return True
     return bool(KEY_MATERIAL_NAME.search(name) and (CHAIN_NAME.search(name) or CHAIN_KEY_VALUE.match(value.strip())))
@@ -467,7 +479,8 @@ def mcp_config_findings(paths=None) -> list[Finding]:
             continue
         for name, cfg in servers.items():
             env = cfg.get("env") or {}
-            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and not NOT_A_SECRET_NAME.search(k) and isinstance(v, str) and v and not ENV_REFERENCE.match(v)]
+            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and not NOT_A_SECRET_NAME.search(k) and isinstance(v, str) and v and not ENV_REFERENCE.match(v)
+                       and (k.upper() != "SEED" or is_wallet_secret(k, v))]
             if secrets:
                 wallet = [k for k in secrets if is_wallet_secret(k, env[k])]
                 detail = f"{path}: env {', '.join(secrets)} stored as literal values."
