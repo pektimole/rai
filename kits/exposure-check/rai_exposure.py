@@ -33,7 +33,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 KNOWN_CVE_TABLE_DATE = "2026-12-10"
 
 # ---------------------------------------------------------------------------
@@ -116,6 +116,15 @@ WEB_PORTS = {80, 443}
 SYSTEM_PROCESSES = {"ControlCe": "AirPlay receiver (macOS)", "rapportd": "Handoff/Continuity (macOS)",
                     "sharingd": "AirDrop/Sharing (macOS)", "mDNSRespo": "Bonjour (macOS)",
                     "limactl": "Lima/Colima VM", "launchd": "macOS launchd"}
+# MCP tool servers and self-hosted agent servers, read from the process command line.
+# Stable names only (package and launcher names), no guessing from ports.
+MCP_SERVER_ARGS = re.compile(
+    r"@modelcontextprotocol/|@agent-infra/"
+    r"|\bmcp[-_](?:server|proxy|http|gateway|remote)(?![a-z])"
+    r"|\b[\w.]+(?:-[\w.]+)*[-_]mcp(?:[-_]server)?\b"
+    r"|\bfastmcp\b|\bsupergateway\b",
+    re.I)
+AGENT_SERVER_ARGS = re.compile(r"\beve\s+start\b")  # Vercel eve, self-hosted (GHSA-jhmh-wq24-gp3p)
 
 
 def classify_addr(addr: str) -> str:
@@ -308,6 +317,16 @@ def listener_findings(listeners: list[Listener], do_probe: bool = True) -> list[
                                f"A simple file server ({args[:80] or 'directory listing'}) lets anyone who can reach it read the folder.",
                                f"Stop it, or restart it bound to this machine only: python3 -m http.server {l.port} --bind 127.0.0.1"))
             continue
+        tool_server = "MCP server" if MCP_SERVER_ARGS.search(args) else ("Agent server" if AGENT_SERVER_ARGS.search(args) else "")
+        if tool_server:
+            sev = "medium" if l.scope == "private" else "high"
+            out.append(Finding(sev, "listener", f"{tool_server} open to {reach} (port {l.port})",
+                               f"{args[:120]}. Anyone who reaches port {l.port} can use its tools (commands, files, "
+                               "workflows) with your rights. A version number does not prove the fix is in: "
+                               "some fixes were merged but never published.",
+                               "Start it without a port (stdio) or with --host 127.0.0.1. If it was reachable, "
+                               "rotate the keys this user could read."))
+            continue
         if l.http.get("ollama_models_open") is not None and l.scope != "private":
             out.append(Finding("high", "listener", f"Ollama API open to {reach}",
                                f"Anyone who reaches port {l.port} can use your {l.http['ollama_models_open']} models and pull new ones.",
@@ -369,7 +388,13 @@ MCP_CONFIGS = [
     "~/.codeium/windsurf/mcp_config.json",
     ".mcp.json",
 ]
-SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|PRIVATE)", re.I)
+SECRET_KEY_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)|PRIVATE|MNEMONIC"
+                             r"|^SEED$|WALLET_?SEED|SEED_?(?:PHRASE|WORDS)|RECOVERY_?(?:PHRASE|WORDS|CODES?))", re.I)
+# Wallet secrets: whoever reads them can move the money. RANDOM_SEED, SEED_DATA stay out.
+WALLET_KEY_NAME = re.compile(r"(MNEMONIC|PASSPHRASE|^SEED$|WALLET|SEED_?(?:PHRASE|WORDS)|RECOVERY|KEYSTORE|PRIVATE_?KEY)", re.I)
+ENV_REFERENCE = re.compile(r"^\$(?:\{|[A-Za-z_])")  # ${NAME}, ${env:NAME}, $NAME
+# Names that point to a secret or count tokens, but hold none: KEYSTORE_PATH, PRIVATE_KEY_FILE, MAX_TOKENS.
+NOT_A_SECRET_NAME = re.compile(r"(?:_(?:PATH|FILE|DIR)$|^(?:MAX|MIN)_?TOKENS?$|_TOKENS?_?(?:LIMIT|COUNT)$)", re.I)
 
 
 def mcp_config_findings(paths=None) -> list[Finding]:
@@ -384,18 +409,24 @@ def mcp_config_findings(paths=None) -> list[Finding]:
             continue
         for name, cfg in servers.items():
             env = cfg.get("env") or {}
-            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and isinstance(v, str) and v and not v.startswith("${")]
+            secrets = [k for k, v in env.items() if SECRET_KEY_NAME.search(k) and not NOT_A_SECRET_NAME.search(k) and isinstance(v, str) and v and not ENV_REFERENCE.match(v)]
             if secrets:
-                out.append(Finding("medium", "mcp config", f"MCP server '{name}' keeps secrets in plain config",
-                                   f"{path}: env {', '.join(secrets)} stored as literal values.",
-                                   "Move them to the OS keychain or a password manager and reference them; never put wallet keys here."))
+                wallet = [k for k in secrets if WALLET_KEY_NAME.search(k)]
+                detail = f"{path}: env {', '.join(secrets)} stored as literal values."
+                if wallet:
+                    detail += f" {', '.join(wallet)} looks like a wallet secret: anyone who reads this file, or a bad update of this server, can move the money."
+                out.append(Finding("high" if wallet else "medium", "mcp config", f"MCP server '{name}' keeps secrets in plain config",
+                                   detail,
+                                   "Move them to the OS keychain or a password manager and reference them; never put wallet keys here."
+                                   + (" For a seed phrase or wallet password: move the funds to a new wallet if this file was ever shared or synced." if wallet else "")))
             args = " ".join(str(a) for a in cfg.get("args", []))
             if cfg.get("command") in ("npx", "bunx", "uvx") and args:
                 pkg = next((a for a in cfg.get("args", []) if not str(a).startswith("-")), "")
-                if pkg and ("@latest" in pkg or not re.search(r".@\d", pkg)):
+                if pkg and ("@latest" in pkg or not re.search(r".@\d|==\d", pkg)):
                     out.append(Finding("low", "mcp config", f"MCP server '{name}' runs an unpinned package",
                                        f"{path}: '{pkg}' fetches whatever version is newest at start.",
-                                       "Pin an exact version you reviewed (package@1.2.3)."))
+                                       "Pin an exact version you reviewed (package==1.2.3 for uvx, package@1.2.3 for npx)."
+                                       if cfg.get("command") == "uvx" else "Pin an exact version you reviewed (package@1.2.3)."))
     return out
 
 
